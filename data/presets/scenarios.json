@@ -1,0 +1,17 @@
+[
+  {
+    "scenario": "normal",
+    "duration_minutes": 60,
+    "seed": 42
+  },
+  {
+    "scenario": "inventory_shock",
+    "duration_minutes": 60,
+    "seed": 42
+  },
+  {
+    "scenario": "liquidity_crisis",
+    "duration_minutes": 60,
+    "seed": 42
+  }
+]

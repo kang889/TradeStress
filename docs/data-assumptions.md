@@ -1,0 +1,13 @@
+# Model and data assumptions
+
+**Synthetic market — hypothetical execution.** One CL contract covers 1,000 barrels. A price tick is $0.01 per barrel, worth $10 per contract. C++ uses signed integer ticks and integer contracts. Python reports integer cents. The fill-weighted average and fill rate are display values. [CME tick accounting](https://www.cmegroup.com/education/courses/introduction-to-futures/calculating-futures-contract-profit-or-loss)
+
+A pre-existing long physical inventory is paired with short futures. One tick times one barrel equals one cent. Python anchors financial results at the shared parent decision and marks both legs at the terminal reference. Spot is futures plus a constant configured basis, so its contribution to P&L is zero in model v1. Fees are a hypothetical per-filled-contract cost and default to zero. The hedge target may cover fewer barrels than the physical position, and an incomplete target leaves additional barrels exposed. A positive incompletion contribution during an upward move can accompany greater remaining price exposure.
+
+The benchmark is the intended short opened in full at the common decision mark with zero fees. A strategy can miss orders or pay an adverse execution price. Timing is the change from the common mark to the arrival mark, and execution gap is the change from the arrival mark to the actual fill. Marked P&L, signed implementation shortfall and exposure answer different questions. Drawdown uses the decision-anchored marked path at the sampled 5-second and exact-event snapshots.
+
+The synthetic reference moves one tick, zero ticks or minus one tick per second. Inventory-shock scenarios apply one configured jump halfway through. The reference stays above the minimum that keeps futures and spot positive. The liquidity crisis widens the spread and reduces depth from the parent start through the first rounded third of its remaining window. Quote depth and noise flow come from the seeded generator. Background quotes refresh each second. Orders can consume displayed depth, while the reference follows its exogenous tape. The model omits calibrated endogenous impact, real queue behavior, and real-world basis dynamics.
+
+The EIA ordinarily releases the weekly petroleum report at 10:30 a.m. Eastern on Wednesday, with exceptions. This is event context. No observed EIA or CME price series, depth or order records enter the simulation. [EIA schedule](https://www.eia.gov/petroleum/supply/weekly/schedule.php) · [Provenance](../data/provenance/README.md)
+
+A branch starts after reviewing the original. It answers what the alternative would have done in the same model from that decision, with the same external instructions and different resulting executions.

@@ -1,0 +1,2 @@
+#pragma once
+inline constexpr auto golden_fixture = R"fixture(@GOLDEN_FIXTURE@)fixture";

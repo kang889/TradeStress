@@ -1,0 +1,13 @@
+# AI-assisted usability walkthroughs
+
+These are observations from scripted Chromium sessions on the running TradeStress application. They are separate from the [pending human pilot](../human-pilot.md). Playwright used the actual API and native simulator, with desktop at 1440 × 960 and the learner walkthrough at 390 × 844.
+
+## Findings and retests
+
+| Perspective and reproduction | Severity | Initial observation | Improvement and verification |
+| --- | --- | --- | --- |
+| Junior trader. Use 5 minutes with 150,000 barrels and a 100-contract target. Open Immediate → Incomplete hedge → decision-0. | Medium | The order book updated near the top of the page while evidence was reviewed lower down. A user had to return to the timeline to inspect the depth. [Before](usability-before/trader-evidence.png) | Added an inline pre-decision book and a button that focuses the selected timeline. Playwright checks both the inline book and focus transfer. [After](usability-after/trader-evidence.png) |
+| Trading developer. Run the above shock or Golden A and inspect a second where a fill and an expiry occur. | Medium | An expiry marker replaced the fill marker at the same second. Pointer crosshair time could also differ from the evidence cursor. [Before](usability-before/trader-evidence.png) | Keep fill and expiry markers in distinct groups and show a cursor dot tied to the scrubber. The developer reran a later checkpoint and checked the preserved prefix and second replacement. [After](usability-after/trader-evidence.png) · [Prefix replay](usability-after/developer-verified-prefix.png) |
+| Finance learner. On a 390-pixel viewport, configure liquidity crisis, seed 28, 3,000 barrels and a one-contract target. Compare policies. | Medium | Residual barrels and terminal P&L were separated by horizontal scrolling. The favorable signed shortfall could be read without noticing the unfilled hedge. [Before](usability-before/learner-mobile.png) | Stacked policy metrics on mobile and clarified the sign of shortfall. The retest shows 0/1 filled, +$630 marked P&L and 3,000 residual barrels. The alternative fills one and keeps 2,000 barrels exposed. [After](usability-after/learner-mobile.png) · [Branch](usability-after/learner-mobile-branch.png) |
+
+A separate browser test submits an invalid downward shock and recovers to a generated neutral $0.00 result. The primary workflow also checks a worse alternative, and the desktop and mobile suites verify the actual branch response. These walkthroughs test functionality and surface interface friction. They do not estimate user completion rates or learning outcomes.

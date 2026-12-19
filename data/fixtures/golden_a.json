@@ -1,0 +1,24 @@
+{
+  "id": "golden_a",
+  "config": {
+    "scenario": "inventory_shock",
+    "duration_minutes": 5,
+    "seed": 42
+  },
+  "initial_mark_ticks": 8000,
+  "terminal_mark_ticks": 7800,
+  "decision_bid": {
+    "order_id": 1,
+    "price_ticks": 7990,
+    "qty": 8
+  },
+  "expected": {
+    "filled_contracts": 8,
+    "unfilled_contracts": 2,
+    "physical_pnl_cents": -2000000,
+    "short_futures_pnl_cents": 1520000,
+    "net_pnl_cents": -480000,
+    "incomplete_hedge_pnl": -400000,
+    "execution_price_pnl": -80000
+  }
+}
