@@ -30,3 +30,18 @@ The baseline and redesign render identical financial numbers for Golden A (net �
 - Scoped axe-core scan (`@axe-core/playwright`, WCAG 2.0 A/AA) over Configure, Compare, Investigate and Replay: zero serious or critical violations. One pre-existing serious issue surfaced and was fixed — the chart container used `role="img"` while the TradingView attribution link inside it is focusable (`nested-interactive`); the container is now `role="group"`, which legitimately contains the link and keeps the required credit and keyboard access.
 - Full `@playwright/test` suite: 9/9 passing single-worker (workflow, four personas, accessibility, two capture specs). The config now pins one worker because the local server exposes only two bounded engine slots and parallel runs could hit `engine_busy`.
 - Backend `pytest`: 21/21. C++ `ctest -C Release`: 1/1 (the aggregate Catch2 target). Generated TypeScript schema still matches the Pydantic models (`export_schema.py --check`), confirming no API change. Graphify `explain "Workspace"` shows the component reaches only `format.ts` helpers and child UI components — no edge into the Python ledger or C++ engine.
+
+
+## v1.3 focused workflow — planned checks (19 December 2026)
+
+Baseline is `d3f624d3f7091247148bb4f6886fa2924d18e246` (v1.2). The previous section records actual reported v1.2 scripted checks; do not relabel those as v1.3 results. The following source/screenshot review findings are pending runtime retests, not new human observations or a measured redesign benefit.
+
+| Finding in v1.2 | Required v1.3 retest |
+| --- | --- |
+| Compare and Investigate share a long scroll view; current breadcrumb lacks Investigate active state | Four focused views; direct action before charts; accurate active stage and preserved context |
+| Formula and technical IDs compete with the explanation; incomplete hedge is default even when another contribution dominates | Material signed contribution and linked cause/observed event/monetary impact first; exact book; all six categories and expandable technical trace; test zero and positive cases |
+| Branch comparison has detailed terminal table below charts and no upfront delta decomposition | Original/alternative aligned outcomes and signed differences above charts; Golden A −$12,000 + $600 = −$11,400; verify mixed and neutral outcomes |
+| Changing alternate selection or returning to original can leave misleading or reset context | Pending/evaluated identity, error recovery, retained original run/policy/evidence/checkpoint/cursor |
+| Selected-time chart labels and metrics can be confused with terminal values | Explicit final vs selected-time values using authoritative traces; test seek and pre/post state |
+
+Capture fresh actual browser screenshots at 1440 × 960 and 390 × 844 in `docs/results/redesign-v1_3/` (do not overwrite v1.2 or older evidence). Record commit, scenario/seed, severity, reproduction, baseline/new behavior, actual assertions, results and durations. Run all docs/testing.md and BUILD.md §9.6 gates. Human task accuracy and completion time belong to the separate [pilot protocol](../human-pilot.md); no generated human feedback. No v1.3 captures or new runs claimed yet.
