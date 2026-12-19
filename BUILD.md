@@ -1,11 +1,54 @@
 # TradeStress — BUILD.md
 
-**Version:** 1.0, locked product scope • **Approved:** 18 December 2026 (SGT)
+**Version:** 1.1, locked product scope + agent skill workflow • **Product scope approved:** 18 December 2026 (SGT) • **Skill workflow added:** 19 December 2026 (SGT)
 
 **Competition:** [Global FinTech Innovation Challenge 2026](https://global-fintech-2026.devpost.com/)  
 **Target roles:** Grasshopper C++ Software Engineering Intern; ExxonMobil Trading Developer Intern
 
 This document is the implementation contract for all agents. Read it completely before coding. Do not silently change financial formulas, event ordering, strategy definitions, public schema, or the approved scope. Do not fabricate data, benchmark results, evidence, user feedback, or winning probabilities. Synthetic model parameters below are deliberate engineering controls, not empirically calibrated claims about the real oil market.
+
+## 0. Mandatory agent skills and automatic use
+
+**Every agent must apply the relevant skills below automatically when working on TradeStress.** Do not wait for the owner to name them again. This applies to initial implementation, subsequent fixes, code reviews, QA, documentation and delegated work. Skills support the implementation contract; they do not replace it or expand P0.
+
+### 0.1 Skill preflight (before editing)
+
+1. Read this BUILD.md in full, inspect the current repository and PROGRESS.md (if present), and determine the active phase/tasks. Preserve ongoing work; do not restart completed phases or repeat approved product planning.
+2. Discover the skills actually available in the current agent environment, including installed skills, project-scoped `.agents/skills/` folders and supported registered plugins. Read each relevant skill's `SKILL.md` and only the references/resources needed for the task. Use the entire skill folder when it depends on bundled resources; do not assume a copied SKILL.md is sufficient.
+3. If a required skill is missing, use its official source below and the current agent's documented install/discovery mechanism. Prefer a project-scoped installation when supported. Verify source, version or commit, license, dependencies, and scripts/hooks before installation or execution. Use the least-privilege workflow; never enable broad permissions, run unreviewed third-party code, overwrite unrelated configuration, send repository contents to external services, or incur costs without approval.
+4. For each relevant skill, record its name, source, verified version/commit or installed version if known, availability, phase and intended usage in PROGRESS.md. Record a missing skill or failed setup explicitly. If a skill cannot be safely installed or invoked, use its reviewed applicable guidance or the equivalent documented workflow below, distinguish that fallback from an actual skill invocation, and proceed where correctness can still be verified. Ask the owner only for genuine blockers requiring approval; no silent omission or false installation claims.
+5. Recheck skill availability and selection at each phase transition, and give delegated agents the relevant skill names, this section and the applicable BUILD.md sections. Do not assume a parent agent's skills or tools are present in a child session.
+
+### 0.2 Approved skill stack (use by task)
+
+| Skill / official source | Trigger and responsibility | Mandatory application to TradeStress |
+|---|---|---|
+| [Ponytail](https://github.com/DietrichGebert/ponytail) | All implementation and reviews | Prefer simple, readable code and existing abstractions. Use core skill and required resources; full plugin/hooks not required. Do not simplify away matching, trace evidence, replay, validation, benchmarks or any P0 requirements. |
+| [Graphify](https://github.com/Graphify-Labs/graphify) | Architecture discovery, cross-layer changes, code reviews, regression investigation | Map C++/Python/React interfaces and dependencies, inspect blast radius and related tests. Build or refresh a local graph once enough code exists and after relevant changes, if supported. Verify graph findings against source; do not treat graph output as authoritative. Do not send code to external indexing services without owner permission. If no graph is available, inspect imports, callers and tests directly. |
+| [Modern C++ — Trail of Bits](https://github.com/trailofbits/skills/tree/main/plugins/modern-cpp) (`modern-cpp`) | Phases 0–3, 5, C++ changes and review | Apply C++20-compatible RAII, explicit ownership, iterator/lifetime safety, bounded integer arithmetic, compiler diagnostics and sanitizers. No C++23/26-only APIs or language-standard upgrade. Preserve original deterministic data structure/event contracts. Measure rather than assume performance. |
+| [Property-Based Testing — Trail of Bits](https://github.com/trailofbits/skills/tree/main/plugins/property-based-testing) (`property-based-testing`) | Phases 1–3, 5 and any matching, tape, accounting or branch change | Generate bounded reproducible valid/invalid cases and assert meaningful invariants. Test price-time ordering, partial fill bounds, depth/index consistency, deterministic tape, signed-cent reconciliation, identical fork prefix and no-op replay. Keep Catch2/pytest gates; add Hypothesis or RapidCheck only if compatible and justified. Preserve failing seeds/minimized counterexamples. |
+| [Superpowers](https://github.com/obra/superpowers) (selected skills: `test-driven-development`, `systematic-debugging`, `verification-before-completion`) | All implementation, defect fixes and phase gates | For new behaviour or regressions, write meaningful failing tests, implement, run and verify. Diagnose root causes with reproducible evidence, then run fresh relevant tests before stating completion. Use only the applicable workflows, not a redundant brainstorming/planning loop. Do not delete existing working code simply to retrofit a test-first history or force parallel agents/worktrees. |
+| [UI/UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) (`ui-ux-pro-max`) | Phase 4 and any UI/design changes | Create an original coherent trading workbench design system; prioritize hierarchy, precise monetary units, evidence readability, accessibility and responsive behavior according to §9. Never change financial values, invent market data or clone proprietary screens. |
+| [React Best Practices — Vercel](https://github.com/vercel-labs/agent-skills/tree/main/skills/react-best-practices) (`vercel-react-best-practices`) | Phase 4 and React/TypeScript changes | Use applicable React/Vite guidance for stable component state, avoiding unnecessary renders, chart updates, data fetching and error/loading behavior. Do not migrate to Next.js or add a framework merely because the skill covers it. |
+| [Playwright — OpenAI](https://github.com/openai/skills/tree/main/skills/.curated/playwright) (`playwright`) | Phases 4–6 and UI regression fixes | Exercise the running app through a real browser; inspect snapshots/screenshots and interaction, loading, error, narrow viewport, no-fill and branch states. The browser skill supplements, not replaces, checked-in Playwright end-to-end tests required by §10. |
+
+**Final release security review:** Use [OpenAI Security Best Practices](https://github.com/openai/skills/tree/main/skills/.curated/security-best-practices) for an explicitly scoped Python/FastAPI and React/TypeScript security review in Phase 6 when available. Review native input validation and memory safety via Modern C++, plus process execution, restricted paths, timeout/output bounds, dependencies and secret handling against §8. Security review does not grant permission to change scope or perform external scans.
+
+### 0.3 Phase application and evidence
+
+| Phase | Minimum relevant skill workflows |
+|---|---|
+| 0 — contracts | Ponytail; Modern C++; Superpowers verification; Graphify when code exists |
+| 1 — C++ engine | Modern C++; Property-Based Testing; Superpowers; Ponytail; Graphify |
+| 2 — ledger/API | Property-Based Testing; Superpowers; Ponytail; Graphify |
+| 3 — replay | Modern C++; Property-Based Testing; Superpowers; Graphify; Ponytail |
+| 4 — integrated frontend | UI/UX Pro Max; React Best Practices; Playwright; Superpowers; Ponytail; Graphify |
+| 5 — benchmark/validation | Modern C++; Property-Based Testing; Superpowers verification; Playwright where applicable |
+| 6 — release | Superpowers verification; Playwright; applicable security review; Graphify for final impact review |
+
+Record actual applied workflows and test commands/results at each gate in PROGRESS.md, including relevant evidence paths, real benchmark run metadata, unresolved defects and the next phase. Skills are not evidence of correctness by themselves: claim success only after compilation, execution and tests. Human pilot recruitment and participation remain owner tasks; prepare materials and explicitly mark the pilot pending until real results exist.
+
+**Precedence:** Owner-approved BUILD.md scope, units, language standard, interfaces, financial formulas, deterministic behavior and validation gates take precedence over generic skill recommendations. Never introduce new product features, paid tools, unauthorized hooks, architecture changes, dependency changes without justification, weaker tests, fabricated evidence, or performance claims to satisfy a skill. If a skill conflicts with the project contract, use only its compatible guidance and record the conflict. No required correctness gate may be waived because a skill is unavailable.
 
 ## 1. Mission, users and competition strategy
 
@@ -563,6 +606,7 @@ These are references, not permission to copy implementation. Verify license, ver
 
 ## 14. Definition of done
 
+- [ ] Relevant agent skill workflows in §0 applied or transparently documented as unavailable with verified fallback; actual tests and evidence recorded in PROGRESS.md.
 - [ ] Three actual implemented policies and finite-liquidity exchange with passing core tests.
 - [ ] Versioned configurations, immutable tape, real contract specs, clearly synthetic data.
 - [ ] Exact integer ledger and decomposition; golden fixture and signed edge cases pass.
