@@ -1,6 +1,6 @@
-# 75-second judge demo — v1.3
+# 75-second judge demo — v1.3 baseline and approved v1.4 update
 
-Status: the v1.3 views are implemented (working tree on `18da5ef`, uncommitted pending owner review). Every value and label below was observed in the running application and asserted by `frontend/tests/workflow.spec.ts`. The presenter's spoken timing has **not** been rehearsed or measured; that is owner-dependent. Measured application latency on the local Windows server (5 repetitions, median): example comparison 31 ms, TWAP-style fork 40 ms, so the app adds well under a second to the script.
+Status: the v1.3 views are implemented at `639313be2982d583823996a545b02bb953cd2532`. The following is the previously observed v1.3 demo; the v1.4 visual updates below remain pending. Every value and label below was observed in the running application and asserted by `frontend/tests/workflow.spec.ts`. The presenter's spoken timing has **not** been rehearsed or measured; that is owner-dependent. Measured application latency on the local Windows server (5 repetitions, median): example comparison 31 ms, TWAP-style fork 40 ms, so the app adds well under a second to the script.
 
 1. **0–10 s — Problem.** “A commodity producer holds 10,000 barrels. Oil prices fall. A hedge sized correctly on paper can still fail to execute.” Introduce TradeStress as an execution diagnosis and replay laboratory for finance students and trainee commodity traders.
 2. **10–18 s — Configure.** Show the one-sentence objective and the CL unit note (1 CL = 1,000 barrels). Click **Run example**; its description states it is the controlled synthetic Golden A test with fixed inputs (10,000 barrels, 10 CL, 5-minute window), not historical trading.
@@ -25,3 +25,11 @@ The official schedule lists submissions closing on 26 December 2026 at 11:45 p.m
 
 - C++ trading software. Built a C++20 price-time exchange with IOC sweeps, indexed cancels, deterministic event replay, and pre-decision policy forks. The matching workload measured 11.11 million operations per second at the median across five Release repetitions.
 - Energy trading software. Implemented a WTI hedge ledger in signed integer cents, reconciled physical and short futures P&L to six evidence-linked components, and ran 144 policy outcomes against 48 paired synthetic markets.
+
+## v1.4 planned demo cues — use only after verification
+
+Keep the same Golden A case and 75-second approximate script; do not add a feature tour.
+
+- **Investigate (30–45 s):** point to 10 target → 8 filled → 2 unfilled (80% bar); show the book at 02:05 (8 CL at $79.90) and the adjacent 2,000 bbl × −$2/bbl = −$4,000 worked impact. Show the optional IOC definition only if needed; raw records remain inspectable.
+- **Replay (45–65 s):** show 80% original vs 20% alternative, −$11,400 net delta and +6,000 bbl residual. Point to the signed waterfall (−$12,000 then +$600 = −$11,400), then the verified shared history and fitted timeline if useful. Explain why the alternative was worse in this particular run, not that one policy always wins.
+- **Evidence:** replace prior screenshot/demo references with verified v1.4 captures after implementation. Do not claim CI passed until the actual smoke gate succeeds; do not present scripted evaluations as human feedback. Rehearse and time after actual implementation.
