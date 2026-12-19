@@ -62,7 +62,9 @@ The UI/UX Pro Max catalog search returned local results. The Graphify installer 
 - Docker built and passed health, static assets, the TradingView notice, an exact Windows/Linux comparison, a real counterfactual fork, and a golden run with external networking disabled.
 - Reviewed the [contract audit](docs/audit.md), including maximum-target smoke runs for all durations. Owner-dependent work is human recruitment and testing, public publishing choices, GitHub Actions execution after push, and Devpost submission.
 
-## Approved v1.2 follow-up — UI clarity (pending, 19 December 2026)
+## Historical v1.2 follow-up — UI clarity (19 December 2026; superseded by v1.3 below)
+
+The following entries are preserved as the implementing agent's historical claims and local test reports for `d3f624d`. They are not v1.3 acceptance evidence.
 
 Owner approved the research-backed redesign in BUILD.md §9: one professional Configure → Compare → Investigate → Replay workflow, outcome-first financial summaries, drill-down evidence, side-by-side replay results, contextual definitions and accurate time/units. No separate modes, new strategies or engine rewrite. Prior test and benchmark results above describe the first prototype (commit `719d485`); they are not evidence that the v1.2 redesign is complete. Reopen Phases 4–6 only for the changes below.
 
@@ -118,3 +120,16 @@ Confirmed §9 gaps still open in the prototype (verified live, not just in sourc
 2. §9.3 — Compare summary shows "8 / 10 CL" without the required percent of intended hedge.
 
 No v1.2 React implementation was performed in this step; the working tree is unchanged except for the Graphify output and Playwright artifacts. Phase 4 §9 checkboxes remain unchecked.
+
+
+## Approved v1.3 — focused judge-facing workflow (19 December 2026, pending)
+
+Owner approved BUILD.md v1.3 §9. Scope is presentation clarity, not a beginner mode. Latest implementation baseline is [d3f624d](https://github.com/kang889/TradeStress/commit/d3f624d3f7091247148bb4f6886fa2924d18e246). The documentation review found that Compare and Investigate still share a long scroll page, Investigate defaults to incomplete hedge and exposes formulas/IDs ahead of evidence, replay tables sit below charts with no upfront signed attribution delta explanation, changing alternative can leave an old result visible without a pending-state label, and returning remounts the original investigation. These findings came from source and committed screenshots, not a new application run. Preserve prior measurements and the three strategies, engine, API, ledger and original public schema.
+
+- [ ] Phase 4: implement focused Configure / Compare / Investigate / Replay views, correct state/navigation, readable scenario/units and primary actions (§9.1–9.3).
+- [ ] Phase 4: implement evidence-linked cause → observed execution → financial impact (§9.4), most material default, accurate event/book/checkpoint selection, expanded technical records on demand.
+- [ ] Phase 4: implement original/alternate terminal comparison + reconciled signed change explanation ahead of charts (§9.5), stale/pending identity and return context.
+- [ ] Phase 5: run and record all §9.6 gates and docs/testing.md, before/after screenshots vs d3f624d, baseline/new scripted tasks, accessibility, full regression; human pilot separate and owner-dependent.
+- [ ] Phase 6: fresh audit, README controls, demo capture and disclosures, CI and release checks. Record exact tested commit and actual skill use; no unverified completion or win claims.
+
+Next agent: start at Phase 4 v1.3; read BUILD.md §0 and §9–14 and relevant docs. Use existing ten repo skills; Graphify local CLI when supported (no MCP server requirement); Playwright real-browser workflow plus checked-in E2E suite. Do not restart Phases 0–3 or add dependencies/features. This commit changes Markdown only; no new code, test runs, or human results are claimed.
