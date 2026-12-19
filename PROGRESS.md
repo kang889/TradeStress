@@ -158,3 +158,10 @@ Skills used (from `.agents/skills/`, versions as recorded above): **UI/UX Pro Ma
 Known limits: no real-run case for a price-bound IOC expiry or an all-zero attribution (none in 768 generated comparisons); those finding texts are reviewed but untested in the browser. The local Playwright suite needs one worker. Presenter timing was not measured.
 
 Pending (owner): review and commit; GitHub Actions run after push; human pilot with real consenting participants (`docs/human-pilot.md`); demo rehearsal, recording and submission.
+
+## Pending replay table accessibility
+
+- The [GitHub Actions run 50479358952](https://github.com/kang889/TradeStress/actions/runs/50479358952) reported 15/16 passing with axe `scrollable-region-focusable` on the mobile deadline comparison. Local Linux Chromium fit the table at 390 px. At 320 px the deadline table measured 308 px inside a 265 px scroll region, and axe flagged both replay table wrappers.
+- Gave the deadline and P&L contribution wrappers distinct accessible names, a keyboard tab stop, and the existing visible focus outline. Added mobile Tab assertions to the existing test while retaining the axe scan and page-width assertion.
+- Verified on Ubuntu 24.04 Playwright Chromium 149. The production build passed, all 3 accessibility tests passed in 8.1 s, and the full suite passed 16/16 in 19.1 s. A separate 320 px probe found zero scroll-region violations, verified Arrow Right scrolled the focused deadline table, and verified forward and reverse Tab navigation with no page-level horizontal overflow.
+- Trading engine and API source were outside this change. GitHub Actions execution of the fix awaits a push.

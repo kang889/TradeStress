@@ -16,7 +16,8 @@ button, input, select { font: inherit }
 button { color: var(--ink); cursor: pointer; background: white; border: 1px solid #aebfc9; border-radius: 6px; padding: .52rem .82rem; font-weight: 600 }
 button:hover:not(:disabled) { border-color: var(--accent); background: #ebf7f5 }
 @media (hover: none) { button:hover:not(:disabled) { border-color: #aebfc9; background: white } button.primary:hover:not(:disabled) { background: var(--accent) } }
-button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid #008d82; outline-offset: 3px }
+button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, a:focus-visible,
+.scroll-table[tabindex]:focus-visible { outline: 3px solid #008d82; outline-offset: 3px }
 button:disabled { opacity: .55; cursor: default }
 button.primary { background: var(--accent); color: white; border-color: var(--accent) }
 button.primary:hover:not(:disabled) { background: #00534b }

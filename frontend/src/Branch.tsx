@@ -92,7 +92,7 @@ export function Branch({ comparison, run, replay, config, setReplay, back }: {
           <div className="section-heading"><h2 id="branch-heading">Original vs alternative at deadline</h2>
             {verified && <span className="state">Same market tape and history to {clock(point.time_ns)} verified</span>}</div>
           <p className="outcome-line">{branchSummary(result)}</p>
-          <div className="scroll-table"><table className="branch-table">
+          <div className="scroll-table" role="region" aria-label="Deadline comparison table" tabIndex={0}><table className="branch-table">
             <thead><tr><th scope="col">Metric</th><th scope="col">Original · {policyLabel[run.policy]}</th><th scope="col">Alternative · {altLabel}</th><th scope="col">Change</th></tr></thead>
             <tbody>
               <tr><th scope="row">Net marked P&amp;L</th><td>{signed(result.original.net_pnl_cents)}</td><td>{signed(result.alternative.net_pnl_cents)}</td><td className={tone(result.net_pnl_delta_cents)}>{signed(result.net_pnl_delta_cents)}</td></tr>
@@ -111,7 +111,7 @@ export function Branch({ comparison, run, replay, config, setReplay, back }: {
               {' '}{material.length === 1 ? 'accounts for' : 'sum to'} the {signed(result.net_pnl_delta_cents)} net change{material.length < deltas.length ? `; the other ${deltas.length - material.length} components are unchanged` : ''}.</>
             : 'No component changed, so net P&L is identical.'}</p>
           {originalAfter && alternativeAfter && <p className="muted">From {clock(point.time_ns)} onward, the original executed {plural(originalAfter.contracts, 'contract')} in {plural(originalAfter.events, 'fill event')}; the alternative executed {plural(alternativeAfter.contracts, 'contract')} in {plural(alternativeAfter.events, 'fill event')}. History before the fork and every external market instruction are shared; the order book after the fork can differ because each strategy consumes different bids.</p>}
-          <div className="scroll-table"><table className="branch-table">
+          <div className="scroll-table" role="region" aria-label="P&L contribution comparison table" tabIndex={0}><table className="branch-table">
             <thead><tr><th scope="col">Component</th><th scope="col">Original</th><th scope="col">Alternative</th><th scope="col">Change</th></tr></thead>
             <tbody>{deltas.map(({ row, alternative, change }) =>
               <tr key={row.id} className={change ? 'changed' : ''}><th scope="row">{row.label}</th><td>{signed(row.signed_cents)}</td><td>{signed(alternative)}</td><td className={tone(change)}>{signed(change)}</td></tr>)}

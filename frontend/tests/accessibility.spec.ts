@@ -25,6 +25,13 @@ for (const [name, width, height] of [['desktop', 1440, 960], ['mobile', 390, 844
     await page.getByLabel('Alternative strategy').selectOption('liquidity_aware');
     expect(await scan(page), 'Replay with pending choice').toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    if (name === 'mobile') {
+      await page.getByRole('button', { name: 'Run alternative' }).focus();
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('region', { name: 'Deadline comparison table' })).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('region', { name: 'P&L contribution comparison table' })).toBeFocused();
+    }
   });
 }
 
