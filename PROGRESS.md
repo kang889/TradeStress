@@ -165,3 +165,15 @@ Pending (owner): review and commit; GitHub Actions run after push; human pilot w
 - Gave the deadline and P&L contribution wrappers distinct accessible names, a keyboard tab stop, and the existing visible focus outline. Added mobile Tab assertions to the existing test while retaining the axe scan and page-width assertion.
 - Verified on Ubuntu 24.04 Playwright Chromium 149. The production build passed, all 3 accessibility tests passed in 8.1 s, and the full suite passed 16/16 in 19.1 s. A separate 320 px probe found zero scroll-region violations, verified Arrow Right scrolled the focused deadline table, and verified forward and reverse Tab navigation with no page-level horizontal overflow.
 - Trading engine and API source were outside this change. GitHub Actions execution of the fix awaits a push.
+
+## Approved v1.4 — visual diagnosis/replay and contextual learning (19 December 2026)
+
+Current implementation baseline: `639313be2982d583823996a545b02bb953cd2532`. Owner approved BUILD.md §9.7, a focused refinement of the existing v1.3 workbench, not a new build. **All v1.4 implementation and verification tasks are pending.** Latest baseline [GitHub Actions run 50487537811](https://github.com/kang889/TradeStress/actions/runs/50487537811) passed 16/16 Playwright (20.4 s) and 21 Python tests but failed the Container health and same-origin UI step (curl exit 56 / connection reset). The image built; root cause of the smoke failure is not confirmed. Keep this separate from the earlier mobile axe failure; do not report green CI. Diagnose with readiness/logs and retain the real smoke gate.
+
+- [ ] Phase 4: relevant skill preflight (§0); inspect actual baseline and screenshot/chart range. Improve Investigate's quantity visualization and worked monetary impact; retain evidence, exact inputs and all six components.
+- [ ] Phase 4: aligned replay headline, completion bars and exact signed contribution waterfall; full comparison details, pending/verified branch identity and state. Add optional contextual finance definitions; no new UX mode.
+- [ ] Phase 4: troubleshoot chart layout and add Fit full timeline without resetting deliberate zoom on seek.
+- [ ] Phase 5: preserve existing tests; extend for numerical/visual correctness, edge cases, chart bounds, accessibility at 1440/390/320px, real-engine walkthroughs and screenshot evidence. Run native/Python/frontend/Playwright, Docker smoke and actual CI; resolve or report existing smoke failure.
+- [ ] Phase 6: update acceptance audit, user docs, demo and recorded results; document actual skill usage, commit and limits. Human pilot and judge rehearsal still pending owner participation.
+
+No engine, accounting, strategy, data/schema or architectural expansion is authorized. Preserve historical results above. Do not mark tasks complete until corresponding evidence is recorded.
