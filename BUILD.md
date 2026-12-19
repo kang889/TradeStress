@@ -1,6 +1,6 @@
 # TradeStress — BUILD.md
 
-**Version:** 1.1, locked product scope + agent skill workflow • **Product scope approved:** 18 December 2026 (SGT) • **Skill workflow added:** 19 December 2026 (SGT)
+**Version:** 1.2, locked product scope + agent skills + approved UI clarity redesign • **Product scope approved:** 18 December 2026 (SGT) • **UI clarity revision:** 19 December 2026 (SGT)
 
 **Competition:** [Global FinTech Innovation Challenge 2026](https://global-fintech-2026.devpost.com/)  
 **Target roles:** Grasshopper C++ Software Engineering Intern; ExxonMobil Trading Developer Intern
@@ -438,35 +438,63 @@ Stateless branch: reconstruct original server-side, validate against digest, ref
 - Input validation errors 422; stale/provenance mismatch 409; unavailable engine 503; timeout 504. JSON error type/code/message; no secret or stack traces surfaced to user.
 - Execute via subprocess with list args, shell=False, fixed controlled executable, startup/operation timeout, bounded input/events/output/concurrency. Run blocking work outside async event loop. No user-supplied paths/commands. Serve locally with verified same-origin configuration; cloud hosting only after platform availability and cost/credential approval. No keys or actual trade access.
 
-## 9. Website UX specification
+## 9. Website UX specification — approved presentation redesign (v1.2)
 
-Design based on EdgeScan's clarity, evidence-driven principles, NN/g usability heuristics [R21], interactive chart markers and synchronized charts [R20], signed waterfall design [R22]. Use original design; not a proprietary interface clone. Neutral trading workbench, strong contrast, legible numbers, restrained colors with signed labels, accessible buttons and table alternatives to charts, minimal filler copy. Desktop-centered layout with narrow-screen stacking.
+**Product positioning:** a professional commodity hedging learning and experimentation workbench for finance/financial engineering students, trainee commodity traders and trading developers. Not a general financial-literacy game, live trading tool or institutional production system. One workflow only; no separate beginner/pro modes, onboarding wizard, generic trading course, or duplicated dashboard. Preserve industry terminology, with brief contextual definitions and readable units.
 
-### Screen 1 — Configure
-- Clear project title and one sentence: “Investigate why a commodity hedge fails, then replay the decision.”
-- Synthetic notice, editable inventory barrels, target short CL contracts with equivalent barrels/coverage, scenario and duration presets, seed under advanced, shock direction/size where relevant, fee/basis in advanced only; validate at both boundaries. Display CME 1,000-barrel multiplier/tick value.
-- Short hedge explanation and distinct EIA event context/source link. Don't imply current real market quote or actual trades.
-- Primary Run comparison button calls backend; real loading, validation and failure state. Optional labeled golden fixture if engine implements it.
+The approved redesign prioritizes hackathon **Presentation & Clarity** while making the signature evidence-linked diagnosis and same-market replay more discoverable for Creativity & Innovation, Execution & Functionality and Practical Impact & Relevance [R1, R2]. Follow Rotman decision cases [R29], TT fill-level diagnostics [R30], overview-first visualization [R31], progressive disclosure [R21, R32], semantic accessible controls [R33], and the existing chart/waterfall references [R20, R22]. These sources inform the interaction patterns; do not copy proprietary interfaces or claim validated user benefits before testing.
 
-### Screen 2 — Market replay / comparison workspace
-- Header: WTI/CL, scenario, seed, elapsed simulation time, status, synthetic.
-- Selected policy cards: net marked P&L, hedge completed X/N, residual barrels, execution shortfall. Same currency/units between cards.
-- Timeline price chart: synthetic reference, shock marker, trade/failure markers at actual logged times; separate P&L pane, not mixing dollars with price axis. Lightweight Charts; preserve required TradingView NOTICE/attribution. 
-- Selected time order book shows visible bid/ask prices and quantities (top five, null/empty states), spread, exact timestamp. Scrubber and chart synchronized; evidence selection must jump to precise decision book snapshot.
-- Playback: pause/play, seek/step decision, 1x/10x/30x and skip to results. 60 simulated minutes at 30x ≈2 real minutes. No claim of live trading; precomputed results displayed as replay. Time seek must not change outcome.
-- Comparison table for all 3: fills, remaining exposure, P&L, signed shortfall, drawdown; select policy for diagnosis. Do not hide worse adaptive results. Optional benchmark tab from actual measured files.
+### 9.1 One coherent workflow and visual hierarchy (P0)
 
-### Screen 3 — Diagnose (main award-facing interface)
-- Signed waterfall or labeled contribution bars/table: planned exposure, incomplete hedge, timing, execution gap, fees, basis. Sum must equal marked net P&L. Display zero/gain cases neutrally. Distinguish valuation, shortfall and exposure. Use accessible labels and clear amounts.
-- Clicking contribution opens amount and formula inputs, observed orders and event IDs, price/qty/time, exact pre-decision book. Link to related timeline markers; if many events, show expandable table, grouped as needed. All evidence must resolve to actual engine records.
-- Button “Rewind & test another strategy” at a relevant pre-decision checkpoint. Show which order action is replaced and which history is kept. Only eligible checkpoints enabled, clear reason otherwise.
-- Give priority to meaningful loss analysis, not decorative dashboard. No generic AI chat.
+The user's questions define the stages: **Configure → Compare → Investigate → Replay**. Implement these as coherent views or clearly navigable sections of the existing React workbench, rather than new parallel applications. Preserve config, selected strategy, evidence selection, checkpoint and original run when moving between relevant stages. Existing setup/market replay/diagnosis/branch components can be refactored in place; do not rebuild the engine, API or ledger. The UI must always use actual server results.
 
-### Screen 4 — Counterfactual replay
-- Present original decision time, already completed contracts, remaining target, fixed seed/external scenario/deadline. Select other policy; call real branch API.
-- Show synced original and alternative P&L/execution/fill paths with marker at fork and shared prefix. 
-- Compare net P&L and component deltas plus completion/residual exposure (not merely profit ranking). Explain differences from actual logs and quantities. Distinguish “in this hypothetical scenario” from real performance.
-- Return to original and replace branch controls. No fabricated improvement or nested branching.
+- A consistent workbench header with WTI/CL and visible “Synthetic market — hypothetical execution” notice; clear current stage and return/back controls. One prominent next action at a time; no duplicate headings, decorative numbering or unnecessary explanatory paragraphs.
+- Prioritize outcome, cause and next action; show compact cards/tables and readable, aligned currency values. Retain the existing restrained navy/teal/neutral visual identity unless a measured usability issue justifies changing it. Signed values, words and labels communicate gains/losses; never rely on color alone. Use meaningful contrast, keyboard/focus support, responsive layouts and semantic tables/buttons [R33].
+- Short explanations adjacent to unfamiliar terms (hedge, CL, P&L, remaining exposure, IOC, shortfall, TWAP), not a glossary wall. Keep the original professional terms. Raw formulas, event IDs, replay hashes and rarely used settings can be expanded; the important evidence, selected contribution and replay action must not be hidden behind nested controls. Avoid more than two levels of disclosure [R21, R32].
+- Use existing React/TypeScript/CSS and pinned Lightweight Charts; implement small contribution/coverage bars or signed waterfall with accessible HTML/CSS/table alternatives. Plotly waterfall [R22] is a visual reference; do not install Plotly solely for simple bars. UI/UX Pro Max, Vercel React Best Practices and Playwright skills (§0) apply. Add axe-core Playwright checks only after confirming compatibility; no new major UI framework or unnecessary dependency.
+- All monetary summaries and conclusions are derived from server accounting/trace data, not hardcoded demo strings. Document signed values in USD and distinguish a gain from a reduction in remaining exposure; neither alone proves a strategy is preferable.
+
+### 9.2 Configure — “What am I trying to achieve?”
+
+- Start with the one-sentence objective: analyze how selling futures against existing physical oil inventory performs under a simulated market shock. Clarify that a short futures position can offset a declining oil valuation; the user is not buying physical oil or placing real trades.
+- Show user inputs in two compact groups: physical inventory (barrels), target short futures (CL contracts), equivalent target barrels/coverage; scenario and replay duration, shock direction/size as applicable. Explain that 1 CL contract represents 1,000 barrels, target coverage is a planned quantity not an executed hedge, and replay duration is an execution window rather than a physical holding period.
+- Display/edit price shock in USD/barrel (200 ticks = $2.00); preserve exact validated integer tick/cents API units internally. Convert decimal input without float rounding affecting the request; show tick increments and validation errors. Keep seed, initial price, basis and fees in an expandable Advanced inputs section; preserve all existing options and constraints.
+- Provide scenario-specific plain-language descriptions, no long tutorial. Keep the EIA source/schedule as distinct optional context, never present as an actual historical order tape. Primary “Compare execution strategies” calls real API; clearly identified secondary “Try example” runs the existing Golden A fixture (known-answer synthetic controlled test), not another mode or a hardcoded presentation. Show loading/errors and allow correction.
+
+### 9.3 Compare — “What happened?”
+
+- ABOVE charts: selected policy name; outcome summary with final net marked P&L, completed X/N contracts and percent of intended hedge; remaining physical exposure in barrels; signed execution shortfall and concise interpretation. Show physical inventory P&L and short futures P&L/fees from authoritative ledger where useful to explain net outcome. Do not call target completion percent physical inventory coverage when the hedge target is partial.
+- Present the same three strategies on a common comparison table (or compact cards on narrow screens) before timeline: short one-line policy descriptions (Immediate: one attempt; TWAP-style: scheduled equal-size slices; liquidity-aware: adjusts child orders to visible depth and time), actual filled/target, residual barrels, net P&L, signed shortfall and drawdown. Optional aligned completion bars use actual ratios; no “best strategy” badge based solely on P&L. Allow selecting any of the three and investigating it.
+- Then show the timeline and order book. Distinguish clearly labeled **final results at deadline** from **replay state at selected time**; do not show terminal quantities or P&L as if they apply at the current scrubber timestamp. Keep selected-time book, executed quantity, exposure and P&L synchronized using authoritative snapshots (pre-decision state or explicit post-event state). Label timestamps and before/after states; a book emptied by an order is not evidence that no bid existed before the order.
+- Keep chart panes separate for USD/barrel, USD P&L and contract counts where relevant; visible labels, exact event markers, cursor and timeline controls. Retain play/pause, 1x/10x/30x, seek, decision steps, skip to deadline, accurate event navigation, empty states, and required TradingView credit. Mark unfilled IOC quantity as an expired/cancelled order remainder, not futures contract expiry.
+- Prominent “Investigate outcome” moves/focuses the relevant diagnosis. Timing/selection changes must never mutate the completed simulation.
+
+### 9.4 Investigate — “Why did this happen?” (signature feature)
+
+- Lead with a concise, sign-aware, deterministic explanation of the most material relevant contribution(s). No AI-generated or guessed cause. Display a signed waterfall or clearly labeled proportional contribution bars with correct total, accessible numeric values and the six categories: planned exposure, incomplete hedge, timing, execution price gap, fees, basis. Nonzero values prominent; retain all six including zero/positive values. A positive incomplete-hedge contribution must still disclose the unfilled target and exposure.
+- Golden A known-answer example only: net −$4,800, incomplete hedge −$4,000, execution price gap −$800. A sell order requested 10 contracts at decision 02:05, eight were available at $79.90 and two expired. Show these only when actual selected API results match; do not embed as runtime defaults. Physical P&L −$20,000 plus futures P&L +$15,200 reconciles to net −$4,800; contribution decomposition is a different view of the same total, not additional losses.
+- On selecting a contribution, show its amount, human-readable reason and inline order/fill/expiry/skip evidence with exact timestamp, requested/executed/expired quantity, reference/execution price and before/after book where applicable. Use descriptive event labels with raw IDs available. Clickable links seek to matching timeline and pre-decision book. Preserve underlying traces, exact formula inputs and per-fill math in expandable details; no invented explanation for a zero or absent event.
+- Clearly show eligible pre-decision checkpoint(s). Primary “Rewind & test another strategy” leads to the branch, with selected decision and preserved fills/history. If no eligible checkpoint/remaining target, explain why rather than forcing a branch. Preserve evidence selection when returning.
+
+### 9.5 Replay — “Would a different decision perform better?”
+
+- Keep professional heading “Counterfactual replay” plus brief plain-language question. Show which decision is replaced, original policy, original deadline, already-filled and remaining contracts, same external tape/seed, alternate policy selection, and primary “Run alternative”. On changing the selection, clearly distinguish the pending choice from the last evaluated outcome; never mislabel stale branch results.
+- Lead completed result with side-by-side original and alternative net P&L, actual hedge completion, residual exposure and signed deltas; concise evidence-derived interpretation of improvements, worse results, ties and mixed trade-offs. Distinguish number of fill events from number of executed contracts. No prescriptive winner or automatic recommendation.
+- Golden A example only: original Immediate −$4,800, 8/10 contracts filled, 2,000 residual barrels; actual TWAP-style fork −$16,200, 2/10 filled, 8,000 residual barrels. Delta −$11,400 net and +6,000 residual barrels. Show only results returned by real API. An alternative performing worse is valid.
+- Synchronized charts after summary, with shared prefix and fork marker; selected time clearly oriented relative to final outcomes. Keep complete signed delta table, exact evidence and replay identity hashes available. State same-market/prefix verification only if verified by branch response. Return to original without losing context, rerun/replace alternative, handle loading/error/stale response; no nested branches or simulated improvement.
+
+### 9.6 Implementation map and redesign acceptance gate (P0)
+
+Refactor current `frontend/src/Setup.tsx`, `Workspace.tsx`, `Diagnosis.tsx`, `Branch.tsx`, `Charts.tsx`, `OrderBook.tsx`, `format.ts`, `main.tsx`, `style.css` as applicable; reuse API schema/client and same native/Python implementation. Existing test files `frontend/tests/workflow.spec.ts` and `personas.spec.ts` must still cover their original semantics after label changes; extend instead of weakening assertions. Verify current source paths before editing.
+
+- [ ] Single workflow and clear labels/action hierarchy; no duplicated mode or compulsory tutorial.
+- [ ] Configure shows purpose, CL units, target coverage, dollar shock/tick conversion and real validation; existing default example and custom simulation both remain accessible.
+- [ ] Compare shows actual policy outcomes, residual exposure and completion ahead of charts; price/P&L/units clear; terminal vs time-selected values never confused.
+- [ ] Investigate links six signed components to correct actual events and pre-decision book; expandable formulas, selection and navigation work.
+- [ ] Replay first presents verified comparison and contextual deltas; shared prefix/market, before/after and changed selection identity correct; no misleading “improvement” when alternative worsens or when effects conflict.
+- [ ] Run real API/engine with golden, generated positive/negative/zero/no-fill/under-hedge and alternate outcomes; financial reconciliation and original branch/engine gates unchanged. Test resize/mobile (390px), normal desktop (1440px), keyboard/focus, contrast, loading/error/retry and no console errors; retain actual screenshots and add scoped axe tests if supported [R34].
+- [ ] Compare baseline prototype with redesign through scripted Playwright persona walkthroughs, record before/after screenshots, observed friction/severity/reproduction, fixes and reruns in a clearly labeled redesign section of docs/results/usability.md. These are not human feedback. Prepare/run human protocol as specified in §10 only with real consenting participants.
+- [ ] Re-audit actual BUILD.md v1.2 gates, documentation and demo after implementation. Do not claim completion solely from this specification or previously passed tests.
 
 ## 10. Validation gates, experiments and test matrix
 
@@ -504,8 +532,8 @@ Measure actual native matching using reproducible workloads. Google Benchmark [R
 ### Financial experiments
 Predeclare scenario families, multiple seeds, up/down shocks and target sizes, same external tape and deadline within pair. Report actual P&L, fill rate, shortfall, exposure, drawdown; include cases when any policy loses or is incomplete. Frozen tested configs and model version, no cherry-picking. Illustrative fixture is separate from experimental results. No real alpha claims.
 
-### Pilot user validation (impact)
-Recruit approximately 8–12 consenting learners/developers, optionally one knowledgeable reviewer for financial language. Anonymous test IDs, no private financial data. Do not fabricate feedback. Compare task accuracy and completion time for baseline summary/order records vs evidence-linked diagnosis and branch, using comparable distinct scenarios and counterbalanced order where feasible, avoiding answer leakage. Predefine correct cause/evidence/interpretation rubric; goal at least 8/10 correct with 10 participants, report actual denominator and baseline, time median and errors. NN/g supports task-success/time metrics and cautions that small samples are imprecise [R21b]. This is exploratory evidence, not statistical proof. Improve confusing flow; report genuine failures or absence of pilot honestly.
+### Pilot user validation (impact and clarity)
+The approved v1.2 redesign is a follow-up after the first prototype; test the new interface against the preserved original prototype (same engine/accounting), not an altered engine. Use the updated [human pilot protocol](docs/human-pilot.md), GOV.UK usability benchmarking [R35], and realistic non-leading tasks. Scripted AI-assisted walkthroughs are useful defect-finding evidence but do not count as human results. Recruit approximately 8–12 consenting learners/developers, optionally one knowledgeable reviewer for financial language. Anonymous test IDs, no private financial data. Do not fabricate feedback. Compare task accuracy and completion time for baseline prototype UI versus revised UI, using comparable distinct scenarios and counterbalanced order where feasible, avoiding answer leakage. A separate comparison against raw order records is optional and must not be pooled into the redesign result. Predefine correct cause/evidence/interpretation rubric; goal at least 80% independently correct task completions across predefined scored tasks (and report per-task accuracy), report actual denominators and baseline, median time and errors. Use distinct counterbalanced cases; measure and report any help separately. NN/g supports task-success/time metrics and cautions that small samples are imprecise [R21b]. This is exploratory evidence, not statistical proof. Improve confusing flow; report genuine failures or absence of pilot honestly.
 
 ## 11. Build execution order
 
@@ -519,7 +547,7 @@ Recruit approximately 8–12 consenting learners/developers, optionally one know
 | 5 | release benchmarks/user testing | raw honest evidence, fixes |
 | 6 | docs/demo/submission | rubric claims audited, licenses/disclosures included |
 
-No optional AI, extra assets or paint before P0. If blocked/short on time, remove cosmetic or optional work first. Do not silently sacrifice matching, finance or genuine fork; tell owner if scope must change. At research time official submission deadline is 26 Dec 2026 11:45 PM PST = 27 Dec 2026 3:45 PM SGT [R2]; recheck official page. Begin early, integrate each phase before expanding.
+**Revision execution order (v1.2):** Existing prototype reports Phases 0–6 complete except human pilot/publishing. Do not restart Phases 0–3 or unnecessarily regenerate simulation data. Reopen Phase 4 to implement §9, Phase 5 for new usability/regression checks and human-pilot preparation, and Phase 6 for re-audit and refreshed demo. Retain previous evidence as historical; mark updated gates pending until rerun. No optional AI, extra assets or paint before P0. If blocked/short on time, remove cosmetic or optional work first. Do not silently sacrifice matching, finance or genuine fork; tell owner if scope must change. At research time official submission deadline is 26 Dec 2026 11:45 PM PST = 27 Dec 2026 3:45 PM SGT [R2]; recheck official page. Begin early, integrate each phase before expanding.
 
 Expected local command contract, to be implemented and verified:
 ~~~bash
@@ -531,17 +559,12 @@ ctest --test-dir build/engine --output-on-failure
 # frontend: npm ci; npm run build; run Playwright suite
 # docker build -t tradestress . && docker run --rm -p 8000:8000 tradestress
 ~~~
-No code/build claimed as already present; this document specifies what agents must implement. Use multi-stage Docker to compile binary/frontend, serve web assets with API, independent offline demo [R26]. GitHub CI runs actual commands. Public hosting optional if verified.
+The first prototype is present; commands and previous results are recorded in PROGRESS.md and docs/testing.md. Rerun verification after the approved redesign; the specification is not evidence that the redesign is already implemented. Use multi-stage Docker to compile binary/frontend, serve web assets with API, independent offline demo [R26]. GitHub CI runs actual commands. Public hosting optional if verified.
 
 ## 12. Presentation, portfolio, submission
 
-### 60–90 sec judge demo
-1. Problem (10 sec): correctly sized planned hedge can fail during actual execution.
-2. Run one configured **simulated** shock (10 sec). Three policies and shared external event sequence.
-3. Show actual loss or gain attribution (15 sec), incomplete amount, correct units.
-4. Click evidence (15 sec): order ID, time, request/fill, depth/limit and math.
-5. Rewind to before that decision (15 sec), choose alternate policy; unchanged prefix and external tape, compare real simulated outcomes. Do not script fake improvement.
-6. Show actual test/benchmark/pilot evidence (10 sec) if collected; clearly distinguish fixture and experiment from reality.
+### 60–90 sec judge demo — clarity-first
+Follow the planned script in [docs/demo.md](docs/demo.md). The first 10 seconds identify the physical oil exposure and why execution matters. Configure or use a clearly labeled controlled fixture; show the actual final result and contract completion before charts. Investigate the most material evidence-linked contribution, click the exact pre-decision event/book, then rewind and test another policy. Show the actual net/exposure trade-off before detailed synchronized charts, and verified same-market/history status. An alternative being worse is a valid demonstration; do not cherry-pick or manufacture a favorable result. Finish with real benchmark/test evidence and disclose synthetic market and human pilot status. Re-record screenshots and demo only after the redesign passes its gates. No guaranteed win claims.
 
 ### Career alignment
 - **Grasshopper** historical C++ intern listing explicitly covers exchange simulator, system performance and testing [R27]. Deliver original C++ engine, deterministic replay/branch, measured benchmarks, tests and code you can explain.
@@ -604,6 +627,15 @@ These are references, not permission to copy implementation. Verify license, ver
 - [R27] [Grasshopper previous C++ exchange simulator intern role](https://sg.linkedin.com/jobs/view/c%2B%2B-software-engineering-intern-at-grasshopper-4459779231), [mirror](https://startup.jobs/c-software-engineering-intern-grasshopper-9817485) (closed posting; responsibilities as career reference only)
 - [R28] [ExxonMobil Singapore Trading Developer Intern, 1H2027](https://jobs.exxonmobil.com/ExxonMobil/job/Singapore-Internship-Trading-Developer-%281H2027%29-98633/1435230600/)
 
+**UI clarity redesign and validation (v1.2)**
+- [R29] [University of Toronto Rotman Interactive Trader decision cases and order matching](https://www.rotman.utoronto.ca/faculty-and-research/education-labs/bmo-financial-group-finance-research-and-trading-lab/rit-market-simulator/overview--features/)
+- [R30] [Trading Technologies Post-Trade TCA](https://tradingtechnologies.com/tca/tt-tca/post-trade-tca/) — outcome overview, fill-level evidence and cost decomposition; design inspiration only.
+- [R31] [Shneiderman, The Eyes Have It (1996)](https://drum.lib.umd.edu/items/155a868e-fb83-4115-9899-9187ea8c0498/full) — overview, filtering and details on demand.
+- [R32] [NN/g progressive disclosure](https://www.nngroup.com/articles/progressive-disclosure/), [GOV.UK Design System details component](https://design-system.service.gov.uk/components/details/)
+- [R33] [W3C WCAG use of color](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html)
+- [R34] [Playwright accessibility testing with axe](https://playwright.dev/docs/accessibility-testing), [Playwright assertions](https://playwright.dev/docs/test-assertions); [axe-core repo](https://github.com/dequelabs/axe-core)
+- [R35] [GOV.UK usability benchmarking](https://www.gov.uk/service-manual/measuring-success/usability-benchmarking-a-website-or-whole-service), [moderated usability testing](https://www.gov.uk/service-manual/user-research/using-moderated-usability-testing)
+
 ## 14. Definition of done
 
 - [ ] Relevant agent skill workflows in §0 applied or transparently documented as unavailable with verified fallback; actual tests and evidence recorded in PROGRESS.md.
@@ -613,6 +645,7 @@ These are references, not permission to copy implementation. Verify license, ver
 - [ ] Genuine clickable evidence, not prewritten fake results.
 - [ ] Branch preserves prefix/market event tape/marks/deadline/prior executions; no-op test and changed-policy test.
 - [ ] React application uses true API outputs, including zero fills/positive outcomes/errors; end-to-end test.
+- [ ] UI clarity redesign §9.6 passes; actual before/after walkthrough findings, regression results, accessibility checks and refreshed demo documented. Human testing either real or explicitly pending.
 - [ ] Actual benchmarks, documented methodology; user test results or explicitly marked not yet performed.
 - [ ] Reproducible build/CI, project sources, original work/AI disclosures and licenses.
 - [ ] Competition presentation distinguishes test case, simulation output and real evidence; no unsupported winning claims.
