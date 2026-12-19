@@ -61,3 +61,13 @@ The UI/UX Pro Max catalog search returned local results. The Graphify installer 
 - Final gates passed: 10 native cases with 2,821 assertions, Linux ASan/UBSan CTest, generated schema sync, 21 Python cases, and six Playwright Chromium cases from a clean npm install. The latest frontend screenshots show the fixed cursor and depth evidence.
 - Docker built and passed health, static assets, the TradingView notice, an exact Windows/Linux comparison, a real counterfactual fork, and a golden run with external networking disabled.
 - Reviewed the [contract audit](docs/audit.md), including maximum-target smoke runs for all durations. Owner-dependent work is human recruitment and testing, public publishing choices, GitHub Actions execution after push, and Devpost submission.
+
+## Approved v1.2 follow-up — UI clarity (pending, 19 December 2026)
+
+Owner approved the research-backed redesign in BUILD.md §9: one professional Configure → Compare → Investigate → Replay workflow, outcome-first financial summaries, drill-down evidence, side-by-side replay results, contextual definitions and accurate time/units. No separate modes, new strategies or engine rewrite. Prior test and benchmark results above describe the first prototype (commit `719d485`); they are not evidence that the v1.2 redesign is complete. Reopen Phases 4–6 only for the changes below.
+
+- [ ] Phase 4: implement §9.2–9.5 in the existing React components; preserve API and financial semantics.
+- [ ] Phase 5: execute §9.6. Capture baseline/new screenshots, real Playwright walkthroughs, accessibility and full regression results. Preserve all test requirements and previous measurements. Human pilot uses revised protocol; no fabricated participant feedback.
+- [ ] Phase 6: re-audit v1.2, update README controls and user-facing screenshots/demo after implementation, retain synthetic disclosures and actual evidence. Human testing and submission remain owner-dependent.
+
+Next action: review current code and reuse the existing skill stack (§0). Record changed files, skill use, tests actually executed and remaining blockers here. No implementation or fresh test run is claimed by this documentation revision.
