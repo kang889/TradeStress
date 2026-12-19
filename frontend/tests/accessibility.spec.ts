@@ -7,7 +7,7 @@ async function scan(page: Page) {
   return result.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id}: ${v.nodes[0]?.target}`);
 }
 
-for (const [name, width, height] of [['desktop', 1440, 960], ['mobile', 390, 844]] as const) {
+for (const [name, width, height] of [['desktop', 1440, 960], ['mobile', 390, 844], ['narrow probe', 320, 700]] as const) {
   test(`four stages have no serious accessibility violations (${name})`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto('/');
@@ -18,6 +18,7 @@ for (const [name, width, height] of [['desktop', 1440, 960], ['mobile', 390, 844
     await page.getByRole('button', { name: 'Investigate Immediate' }).click();
     await page.getByText('Recorded events').click();
     await page.getByText('Calculation inputs').click();
+    await page.getByText('What is Incomplete hedge?').click();
     expect(await scan(page), 'Investigate').toEqual([]);
     await page.getByRole('button', { name: 'Rewind & test another strategy' }).click();
     await page.getByRole('button', { name: 'Run alternative' }).click();
@@ -29,9 +30,16 @@ for (const [name, width, height] of [['desktop', 1440, 960], ['mobile', 390, 844
       await page.getByRole('button', { name: 'Run alternative' }).focus();
       await page.keyboard.press('Tab');
       await expect(page.getByRole('region', { name: 'Deadline comparison table' })).toBeFocused();
+      // The six-row table sits in a details disclosure after the waterfall; open it, then Tab reaches its scroll region.
+      await page.getByText('All six components: original, alternative and change').click();
       await page.keyboard.press('Tab');
       await expect(page.getByRole('region', { name: 'P&L contribution comparison table' })).toBeFocused();
+    } else {
+      await page.getByText('All six components: original, alternative and change').click();
     }
+    await page.getByText('What is IOC (immediate-or-cancel)?').click();
+    expect(await scan(page), 'Replay with table and definition open').toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 }
 

@@ -2,8 +2,42 @@ import { useState, type Dispatch, type SetStateAction } from 'react';
 import type { Comparison, FixtureRequest, Run, ScenarioConfig } from './api/schema';
 import { fork } from './api/client';
 import { Charts } from './Charts';
+import { Terms, terms } from './Terms';
 import { runContext } from './Workspace';
-import { branchSummary, clock, number, plural, policies, policyLabel, second, signed, tone, type Policy, type Replay } from './format';
+import { branchSummary, clock, number, percent, plural, policies, policyLabel, second, signed, tone, waterfall, type Policy, type Replay } from './format';
+
+// Input: run, line style | Action: completion bar with exact filled/target CL and percent | Output: element
+function Completion({ run, style }: { run: Run; style: 'original' | 'alternative' }) {
+  return <span className="completion"><span className={`bar ${style}`} aria-hidden="true"><i style={{ width: `${100 * run.fill_rate}%` }} /></span>
+    {run.filled_contracts} / {run.intended_contracts} CL · {percent(run.fill_rate)}</span>;
+}
+
+// Input: signed deltas in accounting order, server net delta | Action: cumulative signed waterfall from $0 on one scale; zero rows summarised | Output: figure
+function Waterfall({ rows, total }: { rows: { id: string; label: string; change: number; note: string }[]; total: number }) {
+  const { steps, zero, min, max } = waterfall(rows, total);
+  if (!steps.length && total === 0) return <p className="empty-state">All six component changes are $0.00, so there is nothing to plot.</p>;
+  const span = max - min || 1;
+  const x = (value: number) => `${100 * (value - min) / span}%`;
+  const bar = (from: number, to: number) => ({ left: x(Math.min(from, to)), width: `${100 * Math.abs(to - from) / span}%` });
+  const notes = Object.fromEntries(rows.map((row) => [row.id, row.note]));
+  return <figure className="waterfall">
+    <figcaption className="muted">Signed contribution waterfall. Each bar starts where the previous one ended, from $0.00 to the net change; bars left of the zero line reduce the alternative's P&amp;L relative to the original.</figcaption>
+    <ol aria-label="Signed contribution waterfall">
+      {steps.map((step) => <li key={step.id}>
+        <span className="wf-label">{step.label}</span>
+        <span className="wf-track" aria-hidden="true"><b className="wf-zero" style={{ left: x(0) }} /><i className={tone(step.change)} style={bar(step.start, step.end)} /></span>
+        <span className="wf-value"><strong className={tone(step.change)}>{signed(step.change)}</strong>{notes[step.id]} <small>running total {signed(step.end)}</small></span>
+      </li>)}
+      <li className="wf-total">
+        <span className="wf-label">Net change</span>
+        <span className="wf-track" aria-hidden="true"><b className="wf-zero" style={{ left: x(0) }} /><i className={tone(total)} style={bar(0, total)} /></span>
+        <span className="wf-value"><strong className={tone(total)}>{signed(total)}</strong> <small>from $0.00</small></span>
+      </li>
+    </ol>
+    {zero.length > 0 && <p className="muted">No change ($0.00): {zero.map((row) => row.label.toLowerCase()).join(', ')}.</p>}
+    <div className="wf-axis muted" aria-hidden="true"><span /><span className="wf-scale"><span>{signed(min)}</span><span>{signed(max)}</span></span><span /></div>
+  </figure>;
+}
 
 // Input: run, fork time | Action: count fill events and contracts at or after the fork | Output: totals
 const after = (run: Run, time: number) => {
@@ -91,12 +125,18 @@ export function Branch({ comparison, run, replay, config, setReplay, back }: {
         <section className={pending ? 'panel branch-compare stale' : 'panel branch-compare'} aria-labelledby="branch-heading">
           <div className="section-heading"><h2 id="branch-heading">Original vs alternative at deadline</h2>
             {verified && <span className="state">Same market tape and history to {clock(point.time_ns)} verified</span>}</div>
+          <div className="delta-tiles">
+            <div className="delta-tile"><span>Net P&amp;L change</span><strong className={tone(result.net_pnl_delta_cents)}>{signed(result.net_pnl_delta_cents)}</strong>
+              <small>{result.net_pnl_delta_cents > 0 ? 'Higher' : result.net_pnl_delta_cents < 0 ? 'Lower' : 'Unchanged'} for the alternative</small></div>
+            <div className="delta-tile"><span>Residual exposure change</span><strong>{delta(result.remaining_exposure_delta_barrels, ' bbl')}</strong>
+              <small>{result.remaining_exposure_delta_barrels > 0 ? 'More barrels exposed' : result.remaining_exposure_delta_barrels < 0 ? 'Fewer barrels exposed' : 'Unchanged'}</small></div>
+          </div>
           <p className="outcome-line">{branchSummary(result)}</p>
           <div className="scroll-table" role="region" aria-label="Deadline comparison table" tabIndex={0}><table className="branch-table">
-            <thead><tr><th scope="col">Metric</th><th scope="col">Original · {policyLabel[run.policy]}</th><th scope="col">Alternative · {altLabel}</th><th scope="col">Change</th></tr></thead>
+            <thead><tr><th scope="col">Metric</th><th scope="col"><b className="swatch original" aria-hidden="true" />Original · {policyLabel[run.policy]}</th><th scope="col"><b className="swatch alternative" aria-hidden="true" />Alternative · {altLabel}</th><th scope="col">Change</th></tr></thead>
             <tbody>
               <tr><th scope="row">Net marked P&amp;L</th><td>{signed(result.original.net_pnl_cents)}</td><td>{signed(result.alternative.net_pnl_cents)}</td><td className={tone(result.net_pnl_delta_cents)}>{signed(result.net_pnl_delta_cents)}</td></tr>
-              <tr><th scope="row">Hedge completed</th><td>{result.original.filled_contracts} / {result.original.intended_contracts} CL</td><td>{result.alternative.filled_contracts} / {result.alternative.intended_contracts} CL</td><td>{delta(result.filled_contracts_delta, ' CL')}</td></tr>
+              <tr><th scope="row">Hedge completed</th><td><Completion run={result.original} style="original" /></td><td><Completion run={result.alternative} style="alternative" /></td><td>{delta(result.filled_contracts_delta, ' CL')}</td></tr>
               <tr><th scope="row">Residual exposure</th><td>{number(result.original.remaining_exposure_barrels)} bbl</td><td>{number(result.alternative.remaining_exposure_barrels)} bbl</td><td>{delta(result.remaining_exposure_delta_barrels, ' bbl')}</td></tr>
               <tr><th scope="row">Fill events</th><td>{result.original.fills.length}</td><td>{result.alternative.fills.length}</td><td>{delta(result.alternative.fills.length - result.original.fills.length)}</td></tr>
             </tbody>
@@ -110,15 +150,18 @@ export function Branch({ comparison, run, replay, config, setReplay, back }: {
               <strong className={tone(item.change)}>{signed(item.change)}</strong>{trend(item.row.signed_cents, item.alternative)}</span>)}
               {' '}{material.length === 1 ? 'accounts for' : 'sum to'} the {signed(result.net_pnl_delta_cents)} net change{material.length < deltas.length ? `; the other ${deltas.length - material.length} components are unchanged` : ''}.</>
             : 'No component changed, so net P&L is identical.'}</p>
+          <Waterfall rows={deltas.map(({ row, alternative, change }) => ({ id: row.id, label: row.label, change, note: trend(row.signed_cents, alternative) }))} total={result.net_pnl_delta_cents} />
+          <p className={reconciles ? 'muted' : 'error'} role={reconciles ? undefined : 'alert'}>{reconciles ? `The six changes sum exactly to ${signed(result.net_pnl_delta_cents)}.` : `Reconciliation failure: the component changes sum to ${signed(deltas.reduce((sum, item) => sum + item.change, 0))}, not the server's ${signed(result.net_pnl_delta_cents)} net change.`}</p>
           {originalAfter && alternativeAfter && <p className="muted">From {clock(point.time_ns)} onward, the original executed {plural(originalAfter.contracts, 'contract')} in {plural(originalAfter.events, 'fill event')}; the alternative executed {plural(alternativeAfter.contracts, 'contract')} in {plural(alternativeAfter.events, 'fill event')}. History before the fork and every external market instruction are shared; the order book after the fork can differ because each strategy consumes different bids.</p>}
+          <Terms ids={[...new Set(material.flatMap((item) => terms[item.row.id]))]} />
+          <details><summary>All six components: original, alternative and change</summary>
           <div className="scroll-table" role="region" aria-label="P&L contribution comparison table" tabIndex={0}><table className="branch-table">
             <thead><tr><th scope="col">Component</th><th scope="col">Original</th><th scope="col">Alternative</th><th scope="col">Change</th></tr></thead>
             <tbody>{deltas.map(({ row, alternative, change }) =>
               <tr key={row.id} className={change ? 'changed' : ''}><th scope="row">{row.label}</th><td>{signed(row.signed_cents)}</td><td>{signed(alternative)}</td><td className={tone(change)}>{signed(change)}</td></tr>)}
               <tr className="total"><th scope="row">Net change</th><td>{signed(result.original.net_pnl_cents)}</td><td>{signed(result.alternative.net_pnl_cents)}</td><td className={tone(result.net_pnl_delta_cents)}>{signed(result.net_pnl_delta_cents)}</td></tr>
             </tbody>
-          </table></div>
-          <p className={reconciles ? 'muted' : 'error'}>{reconciles ? `The six changes sum exactly to ${signed(result.net_pnl_delta_cents)}.` : 'The component changes do not sum to the net change.'}</p>
+          </table></div></details>
         </section>
 
         <section className={pending ? 'panel stale' : 'panel'} aria-labelledby="sync-heading">

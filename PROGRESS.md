@@ -177,3 +177,29 @@ Current implementation baseline: `639313be2982d583823996a545b02bb953cd2532`. Own
 - [ ] Phase 6: update acceptance audit, user docs, demo and recorded results; document actual skill usage, commit and limits. Human pilot and judge rehearsal still pending owner participation.
 
 No engine, accounting, strategy, data/schema or architectural expansion is authorized. Preserve historical results above. Do not mark tasks complete until corresponding evidence is recorded.
+
+### v1.4 implementation and verification (19 December 2026, Kiro)
+
+Implemented on the working tree over `53497e5` (UI base `639313b`). **Not committed or pushed**, pending owner review. `git diff -- engine backend data` is empty; no dependency added or upgraded.
+
+- [x] Phase 4 §9.7.1 Investigate: caption-first proportional bars for the full hedge and, separately, the selected child order (filled vs IOC remainder); inventory-vs-target bar for planned exposure; per-fill price rows (decision/arrival mark, arrival mark/fill price, $/bbl change) for timing and execution gap; worked equations for every component (`finding().impact` is now a list of equation lines). Book stays beside the finding; rewind below; raw events and inputs unchanged.
+- [x] Phase 4 §9.7.2 Replay: net-P&L and exposure delta tiles; teal/purple completion bars with exact X / N CL and percent; "worse/better in this run … not a general ranking" sentence; HTML/CSS signed waterfall from `attribution_deltas_cents` (`waterfall()` in format.ts) with running totals, zero line, $0 summary, explicit reconciliation failure; six-row table moved into a disclosure.
+- [x] Phase 4 §9.7.3: seven `details` definitions (`glossary` in format.ts, `Terms.tsx`) on Compare, Investigate and Replay, each linked to CME, IBKR, TT or CFA sources.
+- [x] Phase 4 §9.7.4: diagnosed (first render fits; any width change after `fitContent()` leaves −25.54 blank bars at 1600 px or crops to 03:55–05:00 at 320 px). Fix: `lockVisibleTimeRangeOnResize: true` (5.0.8 API) and a **Fit full timeline** button; visible range shown as text; logical range exposed as `data-logical-*` for tests.
+- [x] Phase 5: CI smoke reproduced locally (curl 52 on 3/3 starts; CI saw 56): Docker's port proxy resets connections until Uvicorn listens and `--retry-connrefused` does not retry resets. `ci.yml` now uses `--retry 30 --retry-delay 1 --retry-all-errors` and prints container logs on exit; 3/3 pass locally. Remote run pending a push.
+- [x] Phase 5 tests: new `visual-v1_4.spec.ts` (5) and `format.spec.ts` (4 helper tests with supplied values); axe now also runs at 320 px and with definitions/disclosure open. Two assertions changed with the UI, neither weakened: the one-line incomplete-hedge sentence became the two-line equation, and the mobile Tab check opens the six-row disclosure first. Red/green confirmed for the timeline lock and the 390 px table wrap.
+- [x] Phase 6 (agent part): audit, README, demo cues, testing, usability, human-pilot condition note and BUILD.md §9.7 status line updated.
+
+| Gate | Command | Result |
+| --- | --- | --- |
+| Native | `cmake --build build/engine --config Release`; `ctest -C Release`; `tradestress_tests.exe` | 1/1; 10 cases, 2,821 assertions |
+| Native sanitizers | Debian ASan/UBSan (docs/testing.md), GCC 12.2, repeated 6× | 4/6 runs: 10 cases, 2,821 assertions, empty stderr. 2/6 runs hung at start in ASan's repeated `DEADLYSIGNAL` loop (timeout 124) before any test output. The WSL2 kernel 6.6.87 here has `vm.mmap_rnd_bits=32`, a known ASan incompatibility ([google/sanitizers#1614](https://github.com/google/sanitizers/issues/1614)); the fix is a host `sysctl vm.mmap_rnd_bits=28`, not applied. No sanitizer report from project code in any run; engine source unchanged. The baseline CI run passed its sanitizer step. |
+| Schema / Python | `export_schema.py --check`; `pytest -p no:cacheprovider` | exit 0; 21 passed |
+| Frontend | `npm run build`; `npm audit` | pass; 0 vulnerabilities |
+| Browser | `npx playwright test` | 26/26 (35.1 s) |
+| Release | `docker build`; revised smoke ×3; `--network none` Golden A + TWAP fork | 3/3; −480,000 cents; −1,200,000 + 60,000 = −1,140,000, +6,000 bbl |
+| Architecture | `graphify update .`; `graphify explain` on `Terms`, `Branch.tsx::Waterfall()` | 661 nodes, 1,330 edges; new nodes link only to Branch/Diagnosis/Workspace and format.ts helpers |
+
+Skills actually used (from `.agents/skills/`): **UI/UX Pro Max** — quick-reference checks for colour-not-only (sign words, hatched unfilled segment), chart legends/direct labels, data-table alternatives, focus and 320/390 px reflow; the CLI search was not run. **Vercel React Best Practices** — derived values in render, no new effects beyond the chart's own subscriptions, no inline component definitions, no new state in App. **Ponytail** — in-place edits, one new 19-line file to avoid an import cycle, no library added. **Graphify** 0.9.97 CLI — `explain` for blast radius; it lacks the `callers`/`importers` commands the skill documents, so `explain` was used instead. **Playwright** — `@playwright/test` driven directly; the skill's bash wrapper and `playwright-cli` were not used on PowerShell. **Superpowers systematic-debugging / verification-before-completion** — chart and CI failures reproduced and root-caused before fixing, red/green checks, every gate above rerun fresh. Modern C++ and Property-Based Testing not triggered (no native or accounting change).
+
+Remaining: GitHub Actions confirmation of the smoke fix; local Docker sanitizer runs are intermittent on this host (above) until `vm.mmap_rnd_bits` is lowered; owner review/commit; human pilot (`docs/human-pilot.md`) and timed demo rehearsal; Lightweight Charts clips the first/last time-axis labels at the fitted edges (cosmetic, not fixed).

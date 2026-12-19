@@ -52,8 +52,8 @@ test('real engine evidence leads to a same-tape decision fork', async ({ page })
   await expect(finding).toContainText('2 contracts of IOC remainder expired after the visible bids were exhausted.');
   await expect(finding).toContainText('target 10 CL → executed 8 CL → unfilled 2 CL');
   await expect(finding).toContainText('requested 10 CL with 8 CL bid visible → filled 8 CL → 2 CL IOC remainder expired');
-  await expect(finding).toContainText('2,000 unhedged target barrels × -$2.00/bbl');
-  await expect(finding).toContainText('= -$4,000.00');
+  await expect(finding).toContainText('2 unfilled CL × 1,000 bbl/CL = 2,000 unhedged target barrels');
+  await expect(finding).toContainText('2,000 bbl × -$2.00/bbl ($78.00 deadline − $80.00 decision) = -$4,000.00');
   const book = page.getByRole('region', { name: 'Pre-decision book' });
   await expect(book).toContainText('Immediately before');
   await expect(book).toContainText('$79.90');

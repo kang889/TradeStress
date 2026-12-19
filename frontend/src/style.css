@@ -164,6 +164,52 @@ main > .panel + .panel { margin-top: 1.15rem }
 .fork-facts { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: .55rem; background: #eef5f7; padding: .7rem; margin-top: .8rem; border-radius: 5px; font-size: .89rem }
 .branch-form { display: flex; align-items: end; gap: .65rem; margin-top: .8rem; flex-wrap: wrap }
 .hashes { padding: .6rem; overflow-wrap: anywhere; font-family: ui-monospace, monospace }
+/* v1.4 visual evidence, waterfall, definitions and chart controls */
+.chart-credit { display: flex; flex-wrap: wrap; gap: .3rem .9rem; align-items: center; justify-content: flex-end }
+.chart-range { margin-right: auto; font-variant-numeric: tabular-nums }
+.fit-button { padding: .3rem .6rem; font-size: .8rem; min-height: 32px }
+.quantity { margin: .1rem 0 .7rem }
+.quantity-row { display: flex; align-items: center; gap: .6rem }
+.quantity-bar { flex: 1; height: 14px; border-radius: 3px; overflow: hidden;
+  background: repeating-linear-gradient(135deg, #f3dcd6 0 5px, #e7c3b9 5px 8px); border: 1px solid #c9a79c }
+.quantity-bar i { display: block; height: 100%; background: var(--accent) }
+.quantity-row strong { font-size: 1.05rem; white-space: nowrap }
+.quantity-legend { display: flex; gap: .9rem; flex-wrap: wrap; font-size: .76rem; color: var(--soft); margin-top: .2rem }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: .3rem; vertical-align: -1px }
+.swatch.done { background: var(--accent) }
+.swatch.rest { background: repeating-linear-gradient(135deg, #f3dcd6 0 3px, #c9a79c 3px 5px) }
+.swatch.original { background: #08766a }
+.swatch.alternative { background: #8556a8 }
+.quantity figcaption { font-size: .9rem; margin-bottom: .25rem }
+.equation { margin: .15rem 0 0; padding-left: 1.2rem; font-variant-numeric: tabular-nums; font-weight: 600 }
+.equation li + li { margin-top: .2rem }
+.price-rows th, .price-rows td { padding: .3rem .45rem; text-align: right }
+.price-rows th:first-child, .price-rows td:first-child { text-align: left }
+.terms { display: flex; flex-wrap: wrap; gap: .1rem 1.2rem; margin-top: .6rem }
+.term { margin-block: .25rem; max-width: 62ch }
+.term summary { font-weight: 600; font-size: .85rem; min-height: 24px }
+.term p { margin-top: .35rem; color: #2c475b }
+.term a { display: inline-block; margin-top: .3rem; font-size: .82rem }
+.delta-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; margin-top: .8rem }
+.delta-tile { border: 1px solid var(--border); border-radius: 7px; padding: .7rem .9rem }
+.delta-tile span { display: block; color: var(--soft); font-size: .83rem }
+.delta-tile strong { display: block; font-size: clamp(1.35rem, 3vw, 1.9rem) }
+.delta-tile small { color: var(--soft); font-weight: 600 }
+.completion .bar.original i { background: #08766a }
+.completion .bar.alternative i { background: #8556a8 }
+.waterfall { margin: .9rem 0 .4rem }
+.waterfall ol { list-style: none; padding: 0; margin: .5rem 0 0 }
+.waterfall li, .wf-axis { display: grid; grid-template-columns: minmax(130px, .9fr) minmax(0, 2fr) minmax(200px, 1.1fr); gap: .7rem; align-items: center }
+.waterfall li { padding: .4rem 0; border-bottom: 1px solid #e8eef1 }
+.waterfall .wf-total { border-top: 2px solid #b9c9d1; border-bottom: 0; font-weight: 700 }
+.wf-track { position: relative; height: 22px; background: #f5f8f9; border-radius: 3px }
+.wf-track i { position: absolute; top: 3px; bottom: 3px; min-width: 2px; border-radius: 2px; background: #6c8495 }
+.wf-track i.negative { background: #b84a4a }
+.wf-track i.positive { background: #2a7d68 }
+.wf-zero { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #33495b }
+.wf-value small { display: block; color: var(--soft); font-weight: 500 }
+.wf-axis { margin: .2rem 0 0; font-size: .78rem }
+.wf-scale { display: flex; justify-content: space-between }
 @media (max-width: 900px) {
   .replay-grid, .diagnosis-grid, .finding-grid { grid-template-columns: 1fr }
   .diagnosis-grid .evidence { order: -1 }
@@ -187,4 +233,11 @@ main > .panel + .panel { margin-top: 1.15rem }
   .policy-table th, .policy-table td { display: block; border: 0; padding: .12rem }
   .policy-table td::before { content: attr(data-label); display: block; color: var(--soft); font-size: .72rem; font-weight: 650 }
   .branch-table td, .branch-table th { white-space: normal; padding-inline: .3rem; font-size: .8rem }
+  .branch-table .completion { white-space: normal; flex-wrap: wrap; gap: .2rem }
+  .branch-table .completion .bar { width: 44px }
+  .waterfall li { grid-template-columns: 1fr auto; gap: .2rem .6rem }
+  .waterfall .wf-track { grid-column: 1 / -1; grid-row: 2 }
+  .wf-axis { grid-template-columns: 1fr } .wf-axis > span:empty { display: none }
+  .wf-value { text-align: right }
+  .delta-tiles { grid-template-columns: 1fr 1fr; gap: .5rem }
 }

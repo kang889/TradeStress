@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef } from 'react';
-import { createChart, createSeriesMarkers, CrosshairMode, LineSeries, LineStyle, LineType, type ISeriesMarkersPluginApi, type SeriesMarker, type Time, type UTCTimestamp } from 'lightweight-charts';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { createChart, createSeriesMarkers, CrosshairMode, LineSeries, LineStyle, LineType, type IChartApi, type ISeriesMarkersPluginApi, type SeriesMarker, type Time, type UTCTimestamp } from 'lightweight-charts';
 import type { Run } from './api/schema';
 import { clock, policyLabel, second } from './format';
 
@@ -10,10 +10,12 @@ export function Charts({ original, alternative, cursor, seek, forkTime }: {
   original: Run; alternative?: Run; cursor: number; seek: (time: number) => void; forkTime?: number;
 }) {
   const host = useRef<HTMLDivElement>(null);
+  const chartRef = useRef<IChartApi | null>(null);
   const markerSeries = useRef<ISeriesMarkersPluginApi<Time> | null>(null);
   const eventsRef = useRef<SeriesMarker<UTCTimestamp>[]>([]);
   const seekRef = useRef(seek);
   seekRef.current = seek;
+  const [visible, setVisible] = useState('');
   const marks = useMemo(() => new Map(original.snapshots.map((item) => [item.time_ns, item.mark_ticks])), [original]);
 
   useEffect(() => {
@@ -24,10 +26,12 @@ export function Charts({ original, alternative, cursor, seek, forkTime }: {
         panes: { separatorColor: '#d9e4e8', separatorHoverColor: '#b4cbd2', enableResize: false } },
       grid: { vertLines: { color: '#f1f4f6' }, horzLines: { color: '#edf2f4' } },
       crosshair: { mode: CrosshairMode.Hidden },
-      timeScale: { timeVisible: true, secondsVisible: true, tickMarkFormatter: (time: number) => clock(time * second) },
+      // Keep the visible time range (fitted or user-zoomed) when the width changes; otherwise widening leaves a blank left area.
+      timeScale: { timeVisible: true, secondsVisible: true, lockVisibleTimeRangeOnResize: true, tickMarkFormatter: (time: number) => clock(time * second) },
       localization: { timeFormatter: (time: number) => clock(time * second) },
       rightPriceScale: { borderColor: '#dde7ea', minimumWidth: 81 },
     });
+    chartRef.current = chart;
     const price = chart.addSeries(LineSeries, { color: COLORS.mark, lineWidth: 2, title: 'WTI $/bbl', priceLineVisible: false }, 0);
     price.setData(Array.from(marks, ([time, value]) => ({ time: asTime(time), value: value / 100 })));
 
@@ -73,8 +77,18 @@ export function Charts({ original, alternative, cursor, seek, forkTime }: {
     if (alternative) addRun(alternative, 'alternative');
     chart.timeScale().fitContent();
     chart.subscribeClick(({ time }) => { if (typeof time === 'number') seekRef.current(time * second); });
+    // Input: visible time range | Action: publish it as readable text | Output: none
+    const show = (range: { from: Time; to: Time } | null) =>
+      setVisible(range ? `${clock(Number(range.from) * second)}–${clock(Number(range.to) * second)}` : '');
+    chart.timeScale().subscribeVisibleTimeRangeChange(show);
+    show(chart.timeScale().getVisibleRange());
+    // Expose the logical range (bar indexes) for layout checks: a negative start means blank space before 00:00.
+    chart.timeScale().subscribeVisibleLogicalRangeChange((logical) => {
+      if (logical && host.current) Object.assign(host.current.dataset, { logicalFrom: logical.from.toFixed(2), logicalTo: logical.to.toFixed(2) });
+    });
     return () => {
       markerSeries.current = null;
+      chartRef.current = null;
       chart.remove();
     };
   }, [original, alternative, forkTime, marks]);
@@ -94,7 +108,9 @@ export function Charts({ original, alternative, cursor, seek, forkTime }: {
       <div className="chart-key"><span>Top pane: WTI reference, USD/bbl</span><span>{alternative ? 'Middle' : 'Bottom'}: net P&amp;L, USD</span>{alternative && <span>Bottom: filled contracts (CL)</span>}<span>Markers: Fill, IOC remainder (unfilled order quantity cancelled), Shock{alternative ? ', Fork' : ''}</span></div>
       <div className={alternative ? 'chart chart-branch' : 'chart'} ref={host} role="group"
         aria-label={alternative ? 'Synchronized original and alternative reference price, P&L and filled contracts through time' : 'WTI reference price and marked net P&L through time'} />
-      <p className="chart-credit">Charts by <a href="https://www.tradingview.com/">TradingView</a></p>
+      <p className="chart-credit"><span className="chart-range">Visible {visible || '—'} of 00:00–{clock(original.deadline_ns)}</span>
+        <button type="button" className="fit-button" onClick={() => chartRef.current?.timeScale().fitContent()}>Fit full timeline</button>
+        <span>Charts by <a href="https://www.tradingview.com/">TradingView</a></span></p>
     </>
   );
 }

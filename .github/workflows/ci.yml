@@ -47,6 +47,7 @@ jobs:
         run: |
           docker build -t tradestress .
           container=$(docker run -d --rm -p 127.0.0.1:18000:8000 tradestress)
-          trap 'docker stop "$container"' EXIT
-          curl --retry 10 --retry-connrefused -fsS http://127.0.0.1:18000/health
+          trap 'docker logs "$container"; docker stop "$container"' EXIT
+          # Docker's port proxy accepts then resets connections until Uvicorn listens (curl 52/56), so retry all errors.
+          curl --retry 30 --retry-delay 1 --retry-all-errors -fsS http://127.0.0.1:18000/health
           curl -fsS http://127.0.0.1:18000/ | grep -F TradeStress

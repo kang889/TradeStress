@@ -38,7 +38,36 @@ Security (scoped, manual): the OpenAI security-best-practices skill is not insta
 - Financial timing is tied to the model's recorded event path. Reported nanosecond timings characterize this machine and workload. See [model limitations](data-assumptions.md) and [benchmark limitations](results/README.md).
 - The current Starlette test adapter emits one HTTPX deprecation warning. Tests pass on the pinned stack. The runtime image excludes HTTPX and pytest.
 
-## Approved v1.4 visual refinement — pending acceptance
+## Approved v1.4 visual refinement — re-audit (19 December 2026)
+
+Audited by Kiro against the uncommitted v1.4 working tree over `53497e5` (UI base `639313b`). Engine, ledger, API, schema, data and strategies unchanged: `git diff -- engine backend data` is empty and `export_schema.py --check` passes. No dependency was added or upgraded (Lightweight Charts stays 5.0.8). Evidence: [testing](testing.md) (v1.4 regression run) and [usability](results/usability.md) (v1.4 walkthrough results).
+
+| §9.7 gate | Result | Evidence |
+| --- | --- | --- |
+| 9.7.1 Investigate | Pass | Golden A: full-hedge bar 10/8/2 (80%) and a separately labelled child-order bar (02:05, requested 10, filled 8, 2 IOC remainder); worked equation 2 × 1,000 = 2,000 bbl and 2,000 × −$2.00 = −$4,000.00; 02:05 book with 8 CL at $79.90 beside the finding on desktop, stacked on mobile; rewind below the evidence; −$800.00 fill-price table. Mechanism-specific visuals for planned exposure (inventory vs target bar), timing and execution (per-fill price rows), fees and basis (equations). Six components, physical/futures reconciliation, raw events and formula inputs retained. Real no-fill, positive and under-hedge cases asserted. |
+| 9.7.2 Replay | Pass | Net and exposure delta tiles, aligned table with teal/purple completion bars (80%/20%) and fill events kept separate; "worse in this run" statement; HTML/CSS waterfall from `attribution_deltas_cents` in accounting order: −$12,000.00, +$600.00, net −$11,400.00 from $0, common scale including 0, running totals, zero rows summarised, six-row table in a disclosure. Reconciliation failure shows an alert with both sums; helper tests cover all-zero, cross-zero, positive, tie and mismatch. Pending/verified identity, retry and return tests unchanged and passing. |
+| 9.7.3 Definitions | Pass | Short hedge/CL, incomplete hedge, IOC, execution price gap, TWAP-style, implementation shortfall, basis risk as `details` beside use; model semantics (reference mark, before fees, constant basis); links to CME [R5–R7, R41], CME order definitions (Fill and Kill), IBKR [R14], TT [R30], CFA [R8]. No new mode. The CME Fill and Kill definition page is an added CME source not in the BUILD.md index. |
+| 9.7.4 Timeline | Pass (with diagnosis) | First-render symptom not reproduced; resize reproduced it (logical start −25.54 bars at 1600 px; 03:55–05:00 only at 320 px). Fixed with `lockVisibleTimeRangeOnResize` plus **Fit full timeline**; zoom kept through seek and play; new branch refits; red/green verified. Edge tick labels still clip (library rendering). |
+| 9.7.5 Regression, accessibility, release | Pass locally, with a host sanitizer caveat; CI pending | Native 10 cases / 2,821 assertions (MSVC Release), Linux ASan/UBSan 4/6 runs pass and 2/6 hang in ASan startup because of `vm.mmap_rnd_bits=32` on this WSL2 host (no code report), pytest 21/21, Playwright 26/26 with axe at 1440/390/320 px (definitions and disclosure open), keyboard path, npm audit 0. Docker smoke reproduced (curl 52, 3/3) and fixed (3/3 pass); offline Golden A/fork values exact. GitHub Actions not yet run on this change. |
+| Docs and demo | Agent part done; rehearsal pending | README, demo cues, PROGRESS, testing, usability updated with actual values. Spoken 60–90 s timing, human pilot and judge rehearsal not performed. |
+
+### BUILD.md §14 status
+
+| Item | Status |
+| --- | --- |
+| Skill workflows applied or documented | Done (PROGRESS.md v1.4 entry, including the Graphify CLI version gap and the bash-only Playwright wrapper) |
+| Three policies, finite exchange, core tests | Done; unchanged and rerun |
+| Versioned configs, immutable tape, contract specs, synthetic data | Done; unchanged |
+| Exact integer ledger, golden and signed edge cases | Done; rerun (pytest 21, offline container values) |
+| Genuine clickable evidence | Done; rerun |
+| Branch preserves prefix/tape/marks/deadline; no-op and changed-policy tests | Done; rerun |
+| React uses true API outputs incl. zero fills/positive/errors; E2E | Done; 26/26 |
+| §9.6 and §9.7 pass with walkthroughs, regression, accessibility, demo | Agent-verifiable parts done; demo rehearsal and human testing pending (explicitly) |
+| Benchmarks and methodology; user tests or marked not performed | Benchmarks unchanged from Phase 5; human pilot not performed |
+| Reproducible build/CI, sources, disclosures, licenses | Local yes; remote CI green not yet confirmed |
+| Presentation distinguishes fixture, simulation and real evidence | Done; no winning claims |
+
+## Approved v1.4 visual refinement — original pending checklist (superseded above)
 
 Baseline `639313be2982d583823996a545b02bb953cd2532`; no v1.4 implementation audited yet. Use BUILD.md §9.7 as the latest contract, retain §9.6 functional requirements and all earlier engine invariants.
 

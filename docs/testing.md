@@ -79,6 +79,24 @@ Extend existing workflow/persona/accessibility tests rather than weakening asser
 - Accessibility and layout: test each focused stage at 1440 and 390 px; keyboard navigation/focus, labels, non-color sign encoding, chart credit, no page overflow, real page errors/console; keep axe scoped scan plus manual checks.
 - Compare scripted before/after cases against v1.2 commit d3f624d; capture new images in results/redesign-v1_3 and document actual findings and test commands. Run full native/sanitizer, Python/schema, frontend and Docker/CI gates. Human pilot remains separate.
 
+## v1.4 visual refinement — regression run (19 December 2026)
+
+Executed on the uncommitted v1.4 working tree over `53497e5` (Windows 11, Node 25.2.1, Python 3.13.7, MSVC 19.50, Docker Desktop 29.8.0, Playwright 1.61.1 Chromium).
+
+| Gate | Command | Result |
+| --- | --- | --- |
+| Native | `cmake --build build/engine --config Release`; `ctest -C Release`; `tradestress_tests.exe` | 1/1; 10 cases, 2,821 assertions |
+| Native sanitizers | Debian Docker command above, repeated 6× | 4/6 pass (10 cases, 2,821 assertions); 2/6 hang in ASan's startup `DEADLYSIGNAL` loop caused by `vm.mmap_rnd_bits=32` on the WSL2 kernel ([google/sanitizers#1614](https://github.com/google/sanitizers/issues/1614)); no project-code report |
+| Schema / Python | `python export_schema.py --check`; `python -m pytest -p no:cacheprovider` | exit 0; 21 passed |
+| Frontend | `npm run build`; `npm audit` | pass; 0 vulnerabilities |
+| Browser | `npx playwright test` (one worker) | 26/26 |
+| Release smoke | `docker build -t tradestress .`, then the revised CI health/same-origin commands three times | 3/3 pass (old flags: 3/3 fail with curl 52 on the baseline image) |
+| Offline | `--network none` container running a local, untracked check script (`output/` is git-ignored) that POSTs Golden A and its TWAP fork | Golden A −480,000 cents (−400,000 incomplete, −80,000 execution); TWAP fork −1,140,000 = −1,200,000 + 60,000, +6,000 bbl; bundle contains Fit full timeline |
+
+New coverage: `tests/visual-v1_4.spec.ts` (Golden A bars, percentages, equations and book position; all six component visuals; Replay tiles, completion bars, waterfall order, running totals and bar geometry at 1440 and 390 px; timeline range/logical-start checks across resize, zoom, seek, play, fit and a new branch; real no-fill, positive and under-hedge cases) and `tests/format.spec.ts` (waterfall helper with supplied values: zero rows, crossing zero, all-positive, tie, all-zero, reconciliation failure). `accessibility.spec.ts` now scans with definitions and the six-row disclosure open and adds a 320 px probe; the mobile Tab check opens the disclosure before tabbing to its table. `workflow.spec.ts` asserts the new two-line incomplete-hedge equation instead of the former one-line sentence.
+
+CI smoke fix: `curl --retry 10 --retry-connrefused` does not retry a connection reset. Docker's port proxy accepts the connection before Uvicorn listens and then resets it (curl 52 on Docker Desktop, 56 in run 50487537811). The step now uses `--retry 30 --retry-delay 1 --retry-all-errors`, still fails on a final error, and prints container logs on exit. GitHub Actions has not run this change (needs a push).
+
 ## v1.4 visual refinement — planned regression additions
 
 Use real native/API responses in the existing Playwright workflow and accessibility suites; no fixed mock market result in production. Keep existing assertions. Test pure visual helpers with explicit synthetic input only for edge cases unavailable from real simulation.

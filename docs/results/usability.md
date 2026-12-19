@@ -81,7 +81,40 @@ Mixed outcomes: the learner case fork (Immediate → Liquidity-aware) gives −$
 
 Final run: `npx playwright test` 16/16 passed in 19.9 s — workflow 5, personas 6, accessibility 3 (axe at 1440 and 390 px plus a keyboard-only path) and capture 2. Commands are in [testing](../testing.md).
 
-## v1.4 visual refinement — approved plan (not measured)
+## v1.4 visual refinement — scripted walkthrough results (19 December 2026)
+
+Scripted Chromium sessions by Kiro (AI-assisted) through `@playwright/test` 1.61.1 against the real C++ engine and Python API on one local server (Windows 11, Node 25.2.1, Python 3.13.7). Baseline: v1.3 `639313b` UI (HEAD `53497e5` changes docs only), captured from its built bundle before any v1.4 source was built. Revised: v1.4 working tree, uncommitted. These are defect-finding observations, **not human feedback**; the [human pilot](../human-pilot.md) remains pending.
+
+Screenshots: baseline [`redesign-v1_4/baseline-v1_3/`](redesign-v1_4/baseline-v1_3/), revised [`redesign-v1_4/v1_4/`](redesign-v1_4/v1_4/), same file names (`desktop-*`/`mobile-*` stages, `judge-*`, `trader-*`, `developer-*`, `learner-*`). v1.4-only captures: `golden-investigate-incomplete`, `golden-investigate-execution`, `golden-replay-desktop`/`-mobile`, `learner-no-fill-mobile`, `trader-under-hedge-planned`, `timeline-after-branch`. Timeline resize series: `timeline-a-initial-1000px` → `b-widened-1600px` → `c-narrowed-390px` → `d-back-1440px` in both folders.
+
+### Timeline diagnosis (§9.7.4)
+
+| Check | v1.3 baseline | v1.4 |
+| --- | --- | --- |
+| Golden A Replay, first render at 1440 px | Full 00:00–05:00 across the plot. The owner's symptom did **not** reproduce on first render. | Same |
+| Rendered at 1000 px, then widened to 1600 px | Plot kept its bar spacing and right edge: 00:00–05:00 occupied the right ~70%, blank on the left (`baseline-v1_3/timeline-b-widened-1600px.png`). Visible logical range started at bar **−25.54** (25 empty bars before 00:00). | Range locked to 00:00–05:00; logical start ≥ −1 at 1600, 390, 320 and 1440 px |
+| Narrowed to 320 px | Only **03:55–05:00** visible; the decision, fill and fork markers were off-screen | 00:00–05:00 |
+| Zoom (wheel), then scrub, play/pause | No fit control | Zoom kept through seek and playback; **Fit full timeline** restores 00:00–05:00; a new branch refits |
+
+Root cause (evidence above): `fitContent()` runs once at chart creation, and Lightweight Charts 5.0.8 by default preserves bar spacing when the container resizes, so a later width change adds blank space on the left (wider) or crops the start (narrower). Any reflow after the first fit reproduces the owner's screenshot; window resize is the reliable trigger. Fix: the documented 5.0 option `timeScale.lockVisibleTimeRangeOnResize: true` plus an explicit `fitContent()` button; no package change, no synthetic points. The regression test failed with the option removed (logical start −25.54 at 1600 px) and passed with it.
+
+### Findings, fixes and reruns
+
+| Perspective and reproduction | Severity | Baseline (v1.3) observation | v1.4 change and verification |
+| --- | --- | --- | --- |
+| Hackathon judge. Run example → Investigate. | Medium | The 10 → 8 → 2 quantities and the −$4,000.00 math were sentences inside the finding ("2,000 unhedged target barrels × −$2.00/bbl ($80.00 decision mark → $78.00 deadline mark) = −$4,000.00."). | Two labelled bars (full hedge 80% filled; child order at 02:05 80% filled, 2 CL IOC remainder) and a two-line worked equation: "2 unfilled CL × 1,000 bbl/CL = 2,000 unhedged target barrels", "2,000 bbl × −$2.00/bbl ($78.00 deadline − $80.00 decision) = −$4,000.00", beside the 02:05 book (8 CL at $79.90). Book-beside-finding and rewind-below-evidence positions asserted. |
+| Hackathon judge. Fork Immediate → TWAP-style. | Medium | Outcome sentence, then a six-row delta table to read. | Net P&L change −$11,400.00 and +6,000 bbl tiles; completion bars 8/10 (80%) teal and 2/10 (20%) purple; "worse in this run; one scenario is not a general ranking of strategies"; waterfall −$12,000.00 → +$600.00 → net −$11,400.00 with running totals, zero line and $0 summary for the other four; six-row table in a disclosure. Bar geometry asserted on the common −$12,000…$0 scale. |
+| Finance student. Unfamiliar IOC, TWAP, shortfall and basis terms. | Medium | Only inline notes ("IOC remainder (unfilled order quantity cancelled)") in the chart key. | Optional `details` definitions next to use: Compare (short hedge, IOC, TWAP-style, shortfall), Investigate per component, Replay for changed components. Each links its source (CME, IBKR, TT, CFA). Keyboard-openable; axe scan with one open. |
+| Trading developer. Resize the browser on Replay. | High | Blank left area or cropped start (above). | Fixed; asserted at 1600/390/320/1440 px plus zoom/seek/play/fit/new branch. |
+| Mobile reader, 390 px Replay (v1.4 draft). | Medium | — | The first v1.4 draft's completion bars widened the deadline table so the Change column scrolled out of view. The cell now wraps; a 390 px test asserts no hidden columns (failed before the CSS fix, passes after). |
+| Any user, Investigate bars (v1.4 draft). | Low | — | The draft repeated quantities in a legend under each bar and left the bar unlabelled until after it. Caption ("Full hedge: …", "Child order at 02:05: …") now comes first; legend is words only. |
+| Any user, chart axis. | Low | Edge tick labels are clipped ("0:00", "05:0"). | Not fixed: library rendering at the fitted edges; the visible-range text below each chart states 00:00–05:00 exactly. |
+
+Generated edge cases (real runs): no fill (liquidity crisis, seed 28, 3,000 bbl, 1 CL) shows 0% filled bars and no fill-price table; positive incomplete hedge (up shock, seed 31, 25,000 bbl, 25 CL) shows 72% filled and "7 unfilled CL × 1,000 bbl/CL = 7,000 unhedged target barrels" with the still-exposed note; under-hedge (150,000 bbl, 100 CL) shows 66.7% of inventory in target and 50,000 bbl outside. Waterfall cases with no real run (all-zero, crossing zero, all-positive, tie, reconciliation failure) are covered by helper tests with directly supplied values (`tests/format.spec.ts`), not market results. The page sizes grew: Investigate desktop 1,008 → 1,161 px, Replay desktop 2,121 → 2,330 px, mobile 2,771 → 3,256 px; outcome, waterfall and evidence still precede the charts (DOM order asserted).
+
+Final run: `npx playwright test` 26/26 in 32.3 s (workflow 5, personas 6, accessibility 4 incl. a 320 px probe, capture 2, v1.4 visual 5, helper 4). No task time, accuracy or learning gain is claimed.
+
+### Original v1.4 plan (kept for traceability; superseded by the results above)
 
 Baseline commit `639313be2982d583823996a545b02bb953cd2532`; owner-provided screenshots of Investigate and Replay show a dense text-heavy selected finding and signed change table, and the replay plot appears compressed toward the right. These are screenshot observations, not human pilot results or a confirmed chart root cause.
 

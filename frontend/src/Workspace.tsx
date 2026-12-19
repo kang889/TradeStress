@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Comparison, Decision, Run } from './api/schema';
 import { Charts } from './Charts';
 import { OrderBook } from './OrderBook';
+import { Terms } from './Terms';
 import {
   clock, money, number, percent, policyDescription, policyLabel, scenarioLabel, second, signed, stateAt, tone,
   type Focus, type Policy,
@@ -80,6 +81,7 @@ export function Workspace({ comparison, selected, onSelect, focus, setFocus, inv
             </tr>)}</tbody>
         </table></div>
         <p className="muted">Shortfall is the paper hedge at the decision mark minus actual P&amp;L; positive means worse. Hedge completed is a share of the target, not of inventory.</p>
+        <Terms ids={['hedge', 'ioc', 'twap', 'shortfall']} />
         <div className="next-action">
           <button type="button" className="primary" onClick={investigate}>Investigate {policyLabel[run.policy]}</button>
           <span className="muted">See which execution events produced this result.</span>

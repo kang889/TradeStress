@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
-import type { Checkpoint, Comparison, Contribution, Run } from './api/schema';
+import type { Checkpoint, Comparison, Contribution, Decision, Run } from './api/schema';
 import { OrderBook } from './OrderBook';
+import { Terms, terms } from './Terms';
 import { runContext } from './Workspace';
 import {
-  clock, direction, eventLabel, eventText, finding, materialContribution, number, policyLabel, signed, tone,
+  clock, direction, eventLabel, eventText, finding, materialContribution, money, number, percent, policyLabel, signed, tone,
   type Focus, type TraceRecord,
 } from './format';
 
@@ -76,12 +77,13 @@ export function Diagnosis({ comparison, run, focus, setFocus, rewind, showTimeli
           <div className="finding-grid">
             <dl className="finding" aria-label="Finding">
               <div><dt>Cause</dt><dd>{result.cause}</dd></div>
-              <div><dt>Observed execution</dt><dd>{result.observed.map((line) => <p key={line}>{line}</p>)}</dd></div>
-              <div><dt>Monetary impact</dt><dd>{result.impact}</dd></div>
+              <div><dt>Observed execution</dt><dd><Observed run={run} row={active} decision={decision} lines={result.observed} /></dd></div>
+              <div><dt>Monetary impact</dt><dd><ol className="equation">{result.impact.map((line) => <li key={line}>{line}</li>)}</ol></dd></div>
             </dl>
             {decision ? <OrderBook book={decision.book} time={decision.time_ns} preDecision inline /> :
               <p className="empty-state">No order decision is linked to this component, so no pre-decision book applies.</p>}
           </div>
+          <Terms ids={terms[active.id]} />
           {point ? <div className="rewind-box">
             <label>Decision to replace
               <select value={point.checkpoint_id} onChange={(event) => {
@@ -129,3 +131,56 @@ export function Diagnosis({ comparison, run, focus, setFocus, rewind, showTimeli
 }
 
 const plural = (count: number) => `${count} contract${count === 1 ? '' : 's'}`;
+
+// Input: part, whole, caption, legend words | Action: proportional bar with exact numbers in the caption; undefined share labelled | Output: figure
+export function QuantityBar({ part, whole, caption, done, rest }: {
+  part: number; whole: number; caption: string; done: string; rest: string;
+}) {
+  const share = whole > 0 ? part / whole : undefined;
+  return <figure className="quantity">
+    <figcaption>{caption}</figcaption>
+    <div className="quantity-row">
+      <span className="quantity-bar" aria-hidden="true"><i style={{ width: `${100 * (share ?? 0)}%` }} /></span>
+      <strong>{share === undefined ? 'Share not applicable' : `${percent(share)} ${done}`}</strong>
+    </div>
+    <div className="quantity-legend" aria-hidden="true"><span><b className="swatch done" />{done}</span><span><b className="swatch rest" />{rest}</span></div>
+  </figure>;
+}
+
+// Input: run, contribution, decision, observed lines | Action: mechanism-specific evidence visual from recorded values | Output: elements
+function Observed({ run, row, decision, lines }: { run: Run; row: Contribution; decision?: Decision; lines: string[] }) {
+  const inputs = row.formula_inputs as Record<string, number>;
+  if (row.id === 'incomplete_hedge_pnl') {
+    const child = decision && decision.planned_qty > 0 ? {
+      done: run.fills.filter((fill) => fill.decision_id === decision.decision_id).reduce((sum, fill) => sum + fill.fill_qty, 0),
+      asked: decision.planned_qty,
+    } : undefined;
+    return <>
+      <QuantityBar part={run.filled_contracts} whole={run.intended_contracts} done="filled" rest="unfilled" caption={lines[0]} />
+      {child ? <QuantityBar part={child.done} whole={child.asked} done="filled" rest="IOC remainder" caption={lines[1]} />
+        : lines[1] && <p>{lines[1]}</p>}
+    </>;
+  }
+  if (row.id === 'planned_exposure_pnl') {
+    const target = Math.min(inputs.target_contracts * 1000, inputs.inventory_barrels);
+    return <><QuantityBar part={target} whole={inputs.inventory_barrels} done="in target" rest="outside target"
+      caption={`Inventory ${number(inputs.inventory_barrels)} bbl; target ${number(inputs.target_contracts)} CL = ${number(target)} bbl.`} />
+      <p>{lines[0]}</p></>;
+  }
+  if ((row.id === 'timing_pnl' || row.id === 'execution_price_pnl') && run.fills.length) {
+    const timing = row.id === 'timing_pnl';
+    const shown = run.fills.slice(0, 3);
+    return <div className="scroll-table" role="region" aria-label="Fill prices" tabIndex={0}><table className="price-rows">
+      <thead><tr><th scope="col">Fill</th><th scope="col">CL</th><th scope="col">{timing ? 'Decision mark' : 'Arrival mark'}</th>
+        <th scope="col">{timing ? 'Arrival mark' : 'Fill price'}</th><th scope="col">Change $/bbl</th></tr></thead>
+      <tbody>{shown.map((fill) => {
+        const from = timing ? run.initial_mark_ticks : fill.arrival_mark_ticks;
+        const to = timing ? fill.arrival_mark_ticks : fill.fill_price_ticks;
+        return <tr key={fill.fill_id}><td>{clock(fill.time_ns)}</td><td>{fill.fill_qty}</td><td>{money(from)}</td><td>{money(to)}</td>
+          <td className={tone(to - from)}>{signed(to - from)}</td></tr>;
+      })}</tbody>
+      {run.fills.length > shown.length && <tfoot><tr><td colSpan={5}>{run.fills.length - shown.length} more fills in Calculation inputs.</td></tr></tfoot>}
+    </table></div>;
+  }
+  return <>{lines.map((line) => <p key={line}>{line}</p>)}</>;
+}

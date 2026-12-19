@@ -124,7 +124,41 @@ export function eventText(record: TraceRecord): string {
   }
 }
 
-export type Finding = { cause: string; observed: string[]; impact: string };
+// Short definitions shown at the point of use (§9.7.3); wording matches this model's semantics.
+export const glossary = {
+  hedge: { term: 'a short hedge with CL futures', source: 'CME short hedge example', url: 'https://www.cmegroup.com/education/courses/introduction-to-energy/introduction-to-crude-oil/learn-about-crude-oil-across-asia-region',
+    text: 'Selling WTI crude futures against oil already held. If oil falls, the futures gain offsets the fall in value of the hedged barrels; if oil rises, the futures lose. One CL contract is 1,000 barrels. A hedge reduces price exposure; it is not guaranteed protection or a trading recommendation.' },
+  ioc: { term: 'IOC (immediate-or-cancel)', source: 'CME order definitions (Fill and Kill)', url: 'https://www.cmegroup.com/tools-information/webhelp/autocert-ilink-2x/Content/Definitions.html',
+    text: 'The order trades at once against resting bids, within its price limit if it has one; any quantity left unfilled is cancelled immediately. "IOC remainder" is that cancelled order quantity, not futures contract expiry. CME Globex calls this order type Fill and Kill.' },
+  incomplete: { term: 'Incomplete hedge', source: 'CME futures profit and loss', url: 'https://www.cmegroup.com/education/courses/introduction-to-futures/calculating-futures-contract-profit-or-loss',
+    text: 'Target contracts not sold by the deadline, valued over the reference-mark move from the decision to the deadline: unfilled CL × 1,000 bbl × (deadline mark − decision mark). It is a gain if oil rose, but those barrels stayed exposed either way.' },
+  execution: { term: 'Execution price gap', source: 'TT post-trade TCA (arrival price, fill level)', url: 'https://tradingtechnologies.com/tca/tt-tca/post-trade-tca/',
+    text: 'For each fill: contracts × 1,000 bbl × (fill price − reference mark when that child order arrived). Selling below the arrival mark is a loss. The reference mark is a model value, not a guaranteed executable price.' },
+  twap: { term: 'TWAP-style', source: 'IBKR TWAP description', url: 'https://www.interactivebrokers.com/support/faq/content/time-weighted-average-price-twap-289689892',
+    text: 'Splits the target into up to five equal-size IOC slices at evenly spaced times before the deadline. In this model an expired slice is not retried, so the hedge can finish incomplete. A simplified schedule, not an institutional algorithm.' },
+  shortfall: { term: 'Implementation shortfall (this model)', source: 'CFA curriculum, Trade Strategy and Execution', url: 'https://www.cfasocietykorea.org/wp-content/uploads/2020/07/CPD_2020-Program-Curriculum-Changes.pdf',
+    text: 'Net P&L of a paper hedge of all target contracts at the decision mark with no fees, minus actual net P&L. Positive means worse than the paper benchmark; it can be negative. The paper hedge is a benchmark, not an achievable quote.' },
+  basis: { term: 'Basis risk', source: 'CME energy basis risk context', url: 'https://www.cmegroup.com/education/courses/introduction-to-energy/introduction-to-refined-products/a-look-into-the-refining-process',
+    text: 'Real physical and futures prices can diverge, so a futures hedge may not offset the inventory exactly. This model holds basis constant, so the basis component is always $0.00. That is a model limitation, not evidence that real basis risk is zero.' },
+};
+export type Term = keyof typeof glossary;
+
+export type Step = { id: string; label: string; change: number; start: number; end: number };
+// Input: signed deltas in accounting order, server net delta | Action: cumulative waterfall from $0 on a common scale including 0, every running sum and the total | Output: steps, scale, reconciliation
+export function waterfall(rows: { id: string; label: string; change: number }[], total: number) {
+  const steps: Step[] = [];
+  let sum = 0;
+  for (const row of rows) {
+    if (row.change === 0) continue;
+    steps.push({ ...row, start: sum, end: sum + row.change });
+    sum += row.change;
+  }
+  const values = [0, total, ...steps.map((step) => step.end)];
+  return { steps, zero: rows.filter((row) => row.change === 0), min: Math.min(...values), max: Math.max(...values), sum, reconciles: sum === total };
+}
+
+// impact holds the worked equation, one line per step.
+export type Finding = { cause: string; observed: string[]; impact: string[] };
 
 // Input: run, contribution, focused decision | Action: deterministic cause → observed execution → impact from ledger inputs and trace | Output: finding text
 export function finding(run: Run, row: Contribution, decision?: Decision): Finding {
@@ -156,46 +190,53 @@ export function finding(run: Run, row: Contribution, decision?: Decision): Findi
       ].filter(Boolean) as string[];
       const observed = [`Full hedge: target ${run.intended_contracts} CL → executed ${filled} CL → unfilled ${open} CL.`];
       if (decision) observed.push(childSummary(run, decision));
-      if (!open) return { cause: 'The full intended hedge executed, so no target barrels were left open.', observed, impact: `0 unfilled contracts → ${amount}.` };
+      if (!open) return { cause: 'The full intended hedge executed, so no target barrels were left open.', observed, impact: [`0 unfilled CL → ${amount}`] };
       const barrels = open * 1000;
       const tail = row.signed_cents > 0 ? ' This is a gain from the price move, yet those barrels stayed exposed to it.'
         : row.signed_cents === 0 ? ' The mark did not change, yet those barrels stayed exposed.' : '';
-      return { cause: causes.join(' '), observed, impact: `${number(barrels)} unhedged target barrels × ${perBarrel(move)} (${marks}) = ${amount}.${tail}` };
+      return { cause: causes.join(' ') + tail, observed, impact: [
+        `${open} unfilled CL × 1,000 bbl/CL = ${number(barrels)} unhedged target barrels`,
+        `${number(barrels)} bbl × ${perBarrel(move)} (${money(run.terminal_mark_ticks)} deadline − ${money(run.initial_mark_ticks)} decision) = ${amount}`,
+      ] };
     }
     case 'execution_price_pnl': {
-      if (!fills.length) return { cause: 'No contracts filled, so there is no execution price gap.', observed: ['No fills recorded.'], impact: `${amount}.` };
+      if (!fills.length) return { cause: 'No contracts filled, so there is no execution price gap.', observed: ['No fills recorded.'], impact: [amount] };
       const gaps = new Set(fills.map((fill) => fill.fill_price_ticks - fill.arrival_mark_ticks));
       const verb = row.signed_cents < 0 ? 'below' : row.signed_cents > 0 ? 'above' : 'at';
       const observed = fills.length <= 3
         ? fills.map((fill) => `${clock(fill.time_ns)}: ${plural(fill.fill_qty, 'contract')} filled at ${money(fill.fill_price_ticks)} against a ${money(fill.arrival_mark_ticks)} arrival mark.`)
         : [`${plural(fills.length, 'fill event')} executed ${plural(filled, 'contract')}.`];
-      const impact = gaps.size === 1
-        ? `${filled} CL × 1,000 bbl × ${perBarrel([...gaps][0])} = ${amount}.`
-        : `Sum over ${plural(fills.length, 'fill')} of contracts × 1,000 bbl × (fill price − arrival mark) = ${amount}.`;
+      const impact = [gaps.size === 1
+        ? `${filled} CL × 1,000 bbl × ${perBarrel([...gaps][0])} = ${amount}`
+        : `Sum over ${plural(fills.length, 'fill')} of contracts × 1,000 bbl × (fill price − arrival mark) = ${amount}`];
       return { cause: `Sell fills executed ${verb} the reference mark at child-order arrival, at the resting bid prices.`, observed, impact };
     }
     case 'timing_pnl': {
-      if (!fills.length) return { cause: 'No contracts filled, so arrival timing had no effect.', observed: ['No fills recorded.'], impact: `${amount}.` };
+      if (!fills.length) return { cause: 'No contracts filled, so arrival timing had no effect.', observed: ['No fills recorded.'], impact: [amount] };
       const late = fills.filter((fill) => fill.arrival_mark_ticks !== run.initial_mark_ticks);
       const observed = late.length
         ? late.slice(0, 3).map((fill) => `${clock(fill.time_ns)}: ${plural(fill.fill_qty, 'contract')} arrived at a ${money(fill.arrival_mark_ticks)} mark.`)
         : [`All ${plural(filled, 'filled contract')} arrived at the ${money(run.initial_mark_ticks)} decision mark.`];
       const cause = late.length ? `Some child orders arrived after the reference mark had moved from the ${money(run.initial_mark_ticks)} decision mark.`
         : 'Every filled child order arrived before the reference mark moved.';
-      return { cause, observed, impact: `Sum of filled contracts × 1,000 bbl × (arrival mark − decision mark) = ${amount}.` };
+      return { cause, observed, impact: [`Sum of filled contracts × 1,000 bbl × (arrival mark − decision mark) = ${amount}`] };
     }
     case 'planned_exposure_pnl': {
       const open = inputs.inventory_barrels - inputs.target_contracts * 1000;
       const cause = open > 0 ? `The target covers ${number(inputs.target_contracts * 1000)} of ${number(inputs.inventory_barrels)} barrels, so ${number(open)} barrels were deliberately left outside the hedge.`
         : `The target covers all ${number(inputs.inventory_barrels)} barrels, so none were deliberately left unhedged.`;
-      return { cause, observed: [`Reference mark: ${marks}.`], impact: `${number(open)} bbl × ${perBarrel(move)} = ${amount}.` };
+      return { cause, observed: [`Reference mark: ${marks}.`], impact: [
+        `${number(inputs.inventory_barrels)} bbl inventory − ${number(inputs.target_contracts)} CL × 1,000 bbl/CL = ${number(open)} bbl outside the target`,
+        `${number(open)} bbl × ${perBarrel(move)} = ${amount}`,
+      ] };
     }
     case 'fee_pnl':
       return { cause: inputs.fee_per_contract_cents ? 'The configured fee applies to each filled contract.' : 'No fee is configured.',
-        observed: [`${plural(filled, 'filled contract')}.`], impact: `${filled} CL × ${money(inputs.fee_per_contract_cents)} = ${amount}.` };
+        observed: [`${plural(filled, 'filled contract')}.`], impact: [`−(${filled} CL × ${money(inputs.fee_per_contract_cents)}) = ${amount}`] };
     case 'basis_pnl':
       return { cause: 'The model holds the spot-to-futures basis constant, so basis cannot change the result.',
-        observed: [`Basis ${plural(inputs.start_basis_ticks, 'tick')} at the start and the deadline.`], impact: `${number(inputs.inventory_barrels)} bbl × $0.00/bbl = ${amount}.` };
+        observed: [`Basis ${plural(inputs.start_basis_ticks, 'tick')} at the start and the deadline.`],
+        impact: [`${number(inputs.inventory_barrels)} bbl × (${perBarrel(inputs.terminal_basis_ticks)} − ${perBarrel(inputs.start_basis_ticks)}) basis change = ${amount}`] };
   }
 }
 
@@ -214,6 +255,8 @@ export function branchSummary(result: BranchResult): string {
   const pnl = net === 0 ? 'the same net marked P&L' : `${money(Math.abs(net))} ${net > 0 ? 'higher' : 'lower'} net marked P&L`;
   const risk = exposure === 0 ? 'the same residual exposure' : `${number(Math.abs(exposure))} ${exposure > 0 ? 'more' : 'fewer'} residual barrels`;
   const mixed = (net > 0 && exposure > 0) || (net < 0 && exposure < 0)
-    ? ' This is a trade-off: one measure improved while the other worsened.' : '';
+    ? ' This is a trade-off: one measure improved while the other worsened.'
+    : net < 0 || exposure > 0 ? ' The alternative is worse in this run; one scenario is not a general ranking of strategies.'
+      : net > 0 || exposure < 0 ? ' The alternative is better in this run; one scenario is not a general ranking of strategies.' : '';
   return `${policyLabel[result.alternative.policy]} produced ${pnl} and ${risk} than the original ${policyLabel[result.original.policy]} run.${mixed}`;
 }
