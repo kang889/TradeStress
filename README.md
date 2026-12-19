@@ -4,7 +4,7 @@ TradeStress is a professional WTI crude hedge diagnosis and counterfactual repla
 
 **Synthetic market — hypothetical execution.** The simulation uses the CL contract's 1,000-barrel multiplier and one-cent tick. Results are marked to the model reference. The physical inventory is already held and stays constant throughout each replay. [CME contract and tick math](https://www.cmegroup.com/education/courses/introduction-to-futures/calculating-futures-contract-profit-or-loss) · [Data assumptions](docs/data-assumptions.md)
 
-**Development status:** the first prototype is implemented. The approved UI clarity redesign (Configure → Compare → Investigate → Replay) is specified in [BUILD.md §9](BUILD.md#9-website-ux-specification--approved-presentation-redesign-v12) and is pending implementation and regression testing. The commands and control labels below describe the first prototype until the revised interface is verified.
+**Development status:** prototype and partial v1.2 frontend implemented (baseline `d3f624d`). The approved [v1.3 task-focused presentation revision](BUILD.md#9-website-ux-specification--approved-task-focused-presentation-revision-v13) is pending implementation and regression testing. It keeps one Configure → Compare → Investigate → Replay workflow, with focused views, evidence-linked financial diagnosis and original/alternative attribution differences before replay charts. The commands and labels below describe the current baseline until the v1.3 UI is verified.
 
 ## Run locally
 
@@ -44,7 +44,7 @@ python3 -m venv .venv
 (cd backend && ../.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000)
 ```
 
-Open [the local workbench](http://127.0.0.1:8000). Try **Run golden fixture** for the verified 8-of-10 Immediate fill. Try a generated configuration to compare all three policies under different market conditions. The charts, diagnosis and branch use server-computed records.
+Open [the local workbench](http://127.0.0.1:8000). Try **Run golden fixture** (planned v1.3 label: **Run example**) for the verified 8-of-10 Immediate fill. Try a generated configuration to compare all three policies under different market conditions. The charts, diagnosis and branch use server-computed records.
 
 If you use a different build directory, set `TRADESTRESS_ENGINE` to the absolute executable path before starting the API. The local process expects trusted operator configuration.
 
