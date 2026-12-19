@@ -1,8 +1,10 @@
 # TradeStress
 
-TradeStress is a WTI crude hedge diagnosis and counterfactual replay workbench. Compare Immediate, TWAP-style, and Liquidity-aware execution on a common synthetic tape, inspect the fills and order book behind signed P&L, then test a different policy from a pre-decision checkpoint.
+TradeStress is a professional WTI crude hedge diagnosis and counterfactual replay workbench for finance students, trainee commodity traders, and trading developers. Compare Immediate, TWAP-style, and Liquidity-aware execution on a common synthetic tape, inspect the fills and order book behind signed P&L, then test a different policy from a pre-decision checkpoint.
 
 **Synthetic market — hypothetical execution.** The simulation uses the CL contract's 1,000-barrel multiplier and one-cent tick. Results are marked to the model reference. The physical inventory is already held and stays constant throughout each replay. [CME contract and tick math](https://www.cmegroup.com/education/courses/introduction-to-futures/calculating-futures-contract-profit-or-loss) · [Data assumptions](docs/data-assumptions.md)
+
+**Development status:** the first prototype is implemented. The approved UI clarity redesign (Configure → Compare → Investigate → Replay) is specified in [BUILD.md §9](BUILD.md#9-website-ux-specification--approved-presentation-redesign-v12) and is pending implementation and regression testing. The commands and control labels below describe the first prototype until the revised interface is verified.
 
 ## Run locally
 
