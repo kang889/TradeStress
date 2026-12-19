@@ -40,3 +40,7 @@ Award one point per task when all its criteria are met. A correct mechanism may 
 ## v1.3 presentation check (separate, unscored)
 
 After the timed tasks, ask participants what distinguishes the tool from an ordinary result-only backtester. Record their responses and navigation friction (including whether they found the evidence and replay actions without prompts); do not pool this with the four scored tasks. The 80% independent success target is predeclared, not an achieved result. If the target is missed, prioritize observed causes and rerun with transparently reported conditions. Recruit actual likely users and optionally a judge-like developer/finance reviewer; do not present them as official judges.
+
+## v1.4 comparison condition and optional learning check
+
+For the current refinement, compare the v1.3 baseline `639313be2982d583823996a545b02bb953cd2532` with the implemented v1.4 interface, using the same four scored tasks, equivalent counterbalanced distinct cases and actual matching engine/ledger results. Do not pool earlier v1.2/v1.3 comparisons with this condition. No human data has been collected. After the timed tasks, optionally ask participants to explain IOC remainder versus hedge incompletion, how to read the signed delta waterfall, and how basis risk differs from the model's constant-basis assumption. Record whether they independently find contextual explanations and whether they transfer the concept to a different case; keep these separate from the predefined four-task score. Do not teach the answers before the scored tasks.
