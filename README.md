@@ -4,7 +4,7 @@ TradeStress is a professional WTI crude hedge diagnosis and counterfactual repla
 
 **Synthetic market — hypothetical execution.** The simulation uses the CL contract's 1,000-barrel multiplier and one-cent tick. Results are marked to the model reference. The physical inventory is already held and stays constant throughout each replay. [CME contract and tick math](https://www.cmegroup.com/education/courses/introduction-to-futures/calculating-futures-contract-profit-or-loss) · [Data assumptions](docs/data-assumptions.md)
 
-**Development status:** the approved [v1.3 task-focused presentation revision](BUILD.md#9-website-ux-specification--approved-task-focused-presentation-revision-v13) is implemented in the working tree on top of `18da5ef` and passes the agent-run gates recorded in [PROGRESS.md](PROGRESS.md). Human participant testing and submission remain pending.
+**Development status:** the approved [v1.3 task-focused presentation revision](BUILD.md#9-website-ux-specification--approved-task-focused-presentation-revision-v13) is implemented at `639313be2982d583823996a545b02bb953cd2532`. The approved [v1.4 visual diagnosis and replay refinement](BUILD.md#97-approved-v14--visual-diagnosis-replay-and-contextual-learning-p0) is planned, not yet implemented: clearer quantity and monetary evidence, signed replay waterfall, contextual definitions and timeline fit. See [PROGRESS.md](PROGRESS.md) for existing test evidence; the latest baseline CI container smoke failed, and human participant testing and submission remain pending.
 
 ## Using the workbench
 
