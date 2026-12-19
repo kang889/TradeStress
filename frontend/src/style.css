@@ -95,6 +95,8 @@ thead th { color: #415c70; background: #f1f6f8; white-space: nowrap; text-align:
 .depth th, .depth td { text-align: right; padding-inline: .35rem }
 .book-foot { font-size: .88rem }
 .comparison, .diagnosis, .branch-compare { margin-top: 1.15rem }
+.outcome-line { margin: 0 0 1.1rem; padding: .7rem .9rem; background: #e8f1f5; border-left: 4px solid var(--accent); border-radius: 0 6px 6px 0; color: #22425a; font-size: .95rem }
+.policy-note { display: block; margin-top: .25rem; color: var(--soft); font-size: .76rem; font-weight: 500 }
 .scroll-table { overflow: auto; margin-top: .65rem }
 .selected { background: #ebf7f3 }
 .selected button { color: #005f53; border-color: #1b8b7c }

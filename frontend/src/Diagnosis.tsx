@@ -61,8 +61,8 @@ export function Diagnosis({ run, selectedDecision, selectEvent, rewind, showTime
   return (
     <section className="diagnosis" aria-labelledby="diagnosis-heading">
       <div className="page-intro compact">
-        <h2 id="diagnosis-heading">Diagnose the hedge</h2>
-        <p>Signed contributions add up to marked net P&amp;L. Select one to inspect its calculation and underlying events.</p>
+        <h2 id="diagnosis-heading">Investigate the result</h2>
+        <p>Signed contributions add up to marked net P&amp;L. Select one to inspect its calculation and underlying events, then rewind to test another strategy.</p>
       </div>
       <div className="diagnosis-grid">
         <section className="panel contributions" aria-label="Signed P&L contributions">

@@ -55,10 +55,15 @@ function App() {
           <button type="button" aria-current={!comparison ? 'step' : undefined} onClick={() => {
             setComparison(undefined); setPoint(undefined); setError('');
           }}>Configure</button>
-          <span aria-hidden="true">/</span>
+          <span aria-hidden="true">→</span>
           <button type="button" disabled={!comparison} aria-current={comparison && !point ? 'step' : undefined}
-            onClick={() => { setPoint(undefined); window.scrollTo(0, 0); }}>Replay &amp; diagnose</button>
-          {point && <><span aria-hidden="true">/</span><span aria-current="step">Counterfactual</span></>}
+            onClick={() => { setPoint(undefined); window.scrollTo(0, 0); }}>Compare</button>
+          <span aria-hidden="true">→</span>
+          <button type="button" disabled={!comparison || Boolean(point)} aria-current={undefined}
+            onClick={() => { setPoint(undefined); document.getElementById('diagnosis-heading')?.scrollIntoView({ block: 'start' }); }}>Investigate</button>
+          <span aria-hidden="true">→</span>
+          <button type="button" disabled={!point} aria-current={point ? 'step' : undefined}
+            onClick={() => window.scrollTo(0, 0)}>Replay</button>
         </nav>
 
         {comparison && original && request && point ? <Branch comparison={comparison} run={original} point={point}

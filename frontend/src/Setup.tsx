@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { FixtureRequest, Presets, ScenarioConfig } from './api/schema';
-import { money, number, percent, scenarioLabel } from './format';
+import { dollars, dollarsToTicks, money, number, percent, scenarioLabel } from './format';
 
 type Props = {
   presets: Presets;
@@ -22,7 +22,7 @@ export function Setup({ presets, busy, error, initial, onRun }: Props) {
     <>
       <div className="page-intro">
         <h1 tabIndex={-1}>Configure a hedge</h1>
-        <p>Investigate why a commodity hedge fails, then replay the decision.</p>
+        <p>Analyze how selling WTI futures against existing physical crude inventory performs under a simulated market shock. A short futures position offsets a declining oil valuation; you are not buying physical oil or placing real trades.</p>
       </div>
       <div className="setup-grid">
         <form className="panel" onSubmit={(event) => { event.preventDefault(); onRun(config); }}>
@@ -47,8 +47,11 @@ export function Setup({ presets, busy, error, initial, onRun }: Props) {
                   <option value="up">Price rises</option>
                 </select>
               </label>
-              <label>Shock size (ticks)
-                <input required type="number" min="1" max="2000" value={config.shock_size_ticks ?? ''} onChange={(event) => change('shock_size_ticks', event.target.valueAsNumber || undefined)} />
+              <label>Shock size (USD/barrel)
+                <input required type="number" min="0.01" max="20" step="0.01"
+                  value={config.shock_size_ticks === undefined ? '' : dollars(config.shock_size_ticks)}
+                  onChange={(event) => change('shock_size_ticks', dollarsToTicks(event.target.value))} />
+                <small className="field-note">{config.shock_size_ticks ?? 0} ticks at $0.01 per barrel</small>
               </label>
             </div>}
           </fieldset>

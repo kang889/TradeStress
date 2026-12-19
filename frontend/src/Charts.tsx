@@ -92,7 +92,7 @@ export function Charts({ original, alternative, cursor, seek, forkTime }: {
   return (
     <>
       <div className="chart-key"><span>WTI reference · USD/bbl</span><span>Net P&amp;L · USD</span>{alternative && <span>Filled contracts</span>}</div>
-      <div className={alternative ? 'chart chart-branch' : 'chart'} ref={host} role="img"
+      <div className={alternative ? 'chart chart-branch' : 'chart'} ref={host} role="group"
         aria-label={alternative ? 'Synchronized original and alternative reference price, P&L and filled contracts through time' : 'WTI reference price and marked net P&L through time'} />
       <p className="chart-credit">Charts by <a href="https://www.tradingview.com/">TradingView</a></p>
     </>

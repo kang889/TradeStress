@@ -9,3 +9,5 @@ pytest-cache-files-*/
 /frontend/test-results/
 *.egg-info/
 .agents
+graphify-out
+/output

@@ -8,6 +8,8 @@ const python = process.env.TRADESTRESS_PYTHON ?? (existsSync(localPython) ? loca
 
 export default defineConfig({
   testDir: './tests',
+  // One worker: the shared local server exposes only two bounded engine slots, so parallel runs can hit engine_busy.
+  workers: 1,
   use: {
     baseURL: 'http://127.0.0.1:8000',
     browserName: 'chromium',

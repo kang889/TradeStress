@@ -15,7 +15,7 @@ test('junior commodity trader identifies residual barrels and opens execution ev
   await page.getByLabel('Existing crude inventory (barrels)').fill('150000');
   await page.getByLabel('Target short (CL contracts)').fill('100');
   await page.getByRole('button', { name: 'Run comparison' }).click();
-  await expect(page.getByRole('heading', { name: 'Policy comparison' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Final results at deadline' })).toBeVisible();
   await page.getByRole('button', { name: /Incomplete hedge/ }).click();
   const evidence = page.getByRole('region', { name: 'Contribution evidence' });
   await expect(evidence).toContainText('contracts remained open');
@@ -64,7 +64,7 @@ test('finance learner interprets an unfilled positive outcome on mobile', async 
   await page.getByText('Advanced inputs').click();
   await page.getByLabel('Tape seed').fill('28');
   await page.getByRole('button', { name: 'Run comparison' }).click();
-  const metrics = page.getByRole('region', { name: 'Immediate terminal metrics' });
+  const metrics = page.getByRole('region', { name: 'Immediate final metrics at deadline' });
   await expect(metrics).toContainText('+$630.00');
   await expect(metrics).toContainText('0 / 1 CL');
   await page.getByRole('button', { name: /Incomplete hedge/ }).click();
@@ -92,7 +92,7 @@ test('live validation keeps setup editable and a real zero valuation stays neutr
   await page.getByLabel('Replay duration').selectOption('5');
   await page.getByLabel('Tape seed').fill('26');
   await page.getByRole('button', { name: 'Run comparison' }).click();
-  const net = page.getByRole('region', { name: 'Immediate terminal metrics' }).getByText('$0.00', { exact: true });
+  const net = page.getByRole('region', { name: 'Immediate final metrics at deadline' }).getByText('$0.00', { exact: true });
   await expect(net).toBeVisible();
   await expect(net).not.toHaveClass(/positive|negative/);
 });
