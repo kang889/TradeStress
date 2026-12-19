@@ -1,6 +1,6 @@
 # BUILD.md acceptance audit
 
-Audit date: 19 December 2026. Scope: first prototype phases 0–6, with live participant testing excluded by the owner. **This is the historical prototype audit, not the acceptance audit for BUILD.md v1.2.** The workspace copy of BUILD.md begins with Section 1. Codex verified all ten relevant repository skills and the build followed the implementation contract in the available file.
+Audit date: 19 December 2026. Scope: first prototype phases 0–6, with live participant testing excluded by the owner. **This is the historical prototype audit, not the acceptance audit for BUILD.md v1.2 or v1.3.** The workspace copy of BUILD.md begins with Section 1. Codex verified all ten relevant repository skills and the build followed the implementation contract in the available file.
 
 | Contract requirement | Evidence |
 | --- | --- |
@@ -14,9 +14,20 @@ Audit date: 19 December 2026. Scope: first prototype phases 0–6, with live par
 | Reproducible setup, CI and image | Clean MSVC Release configure and build downloaded the pinned upstream sources. GCC 13.3 Debug passed ASan/UBSan under WSL2. Fresh `npm ci` and a production build passed. Multi-stage Docker built and served the UI and API, including a network-isolated demo. The GitHub Actions workflow is checked in and its remote execution awaits a push. |
 | Ownership, presentation and impact evidence | MIT and third-party notices, actual demo script, synthetic disclosures and Devpost draft. A human pilot protocol and score sheet are prepared. No participant results, public deployment or submission are claimed. |
 
-## Approved v1.2 UX revision — pending re-audit
+## Approved v1.3 UX revision — pending re-audit
 
-The owner approved the clarity redesign in [BUILD.md §9](../BUILD.md#9-website-ux-specification--approved-presentation-redesign-v12). Preserve this audit as baseline evidence. After implementation, append measured evidence for each §9.6 acceptance gate, including terminal/current-time distinction, meaningful evidence and replay navigation, accessible visualizations, new actual browser checks and updated demo. Rerun full regression tests and identify the tested commit. Do not mark the redesign passed until those results exist. Human pilot remains pending.
+The owner approved the focused task workflow in [BUILD.md §9](../BUILD.md#9-website-ux-specification--approved-task-focused-presentation-revision-v13). Preserve the earlier audit and v1.2 reports in PROGRESS.md and results/usability.md as historical. The following checks are **pending** and require measured fresh evidence for the implemented v1.3 commit.
+
+| New or reopened requirement | Required evidence |
+| --- | --- |
+| Four focused stages | Actual navigation, primary action, preserved policy/evidence/cursor/checkpoint on return; desktop and mobile screenshots |
+| Configure and Compare | Real example/custom runs, exact dollar/tick input, scenario context, aligned metrics and completion bars, terminal vs selected-time state |
+| Investigate | Signed all-six attribution reconciliation, material default, deterministic cause/observed event/impact, exact matched book and event (including Golden A), neutral/positive/no-evidence cases |
+| Replay | Original vs alternate before charts, six signed deltas reconcile to net change; Golden A −12,000 + 600 = −11,400; preserved prefix, distinct pending/evaluated identity, correct return and retry |
+| Regression and accessibility | Native, sanitizers, Python/schema, browser/E2E/axe, same-origin Docker/CI results and actual tested commit; no weaker assertions |
+| Presentation and evidence | Baseline d3f624d vs revised screenshots/scripted tasks, measured timed demo, README, honest pre-existing work and AI disclosures; human pilot separate/pending until real consent/results |
+
+Do not mark passed merely because the v1.2 agent reported green tests. Record actual commands, outputs, failures, limitations and fixes. No new tests or results are claimed in this documentation-only revision.
 
 ## Additional checks and decisions
 
