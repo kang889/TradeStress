@@ -1,6 +1,6 @@
 # BUILD.md acceptance audit
 
-Audit date: 19 December 2026. Scope: phases 0–6, with live participant testing excluded by the owner. The workspace copy of BUILD.md begins with Section 1. Codex verified all ten relevant repository skills and the build followed the implementation contract in the available file.
+Audit date: 19 December 2026. Scope: first prototype phases 0–6, with live participant testing excluded by the owner. **This is the historical prototype audit, not the acceptance audit for BUILD.md v1.2.** The workspace copy of BUILD.md begins with Section 1. Codex verified all ten relevant repository skills and the build followed the implementation contract in the available file.
 
 | Contract requirement | Evidence |
 | --- | --- |
@@ -13,6 +13,10 @@ Audit date: 19 December 2026. Scope: phases 0–6, with live participant testing
 | Honest measured benchmark and financial experiments | Five Release throughput repetitions, 40,960 sampled native operations, and 144 policy outcomes over a frozen 48-case matrix. Documented hardware, instrumentation, clock resolution, aggregate timing, and raw evidence. [Results](results/README.md) |
 | Reproducible setup, CI and image | Clean MSVC Release configure and build downloaded the pinned upstream sources. GCC 13.3 Debug passed ASan/UBSan under WSL2. Fresh `npm ci` and a production build passed. Multi-stage Docker built and served the UI and API, including a network-isolated demo. The GitHub Actions workflow is checked in and its remote execution awaits a push. |
 | Ownership, presentation and impact evidence | MIT and third-party notices, actual demo script, synthetic disclosures and Devpost draft. A human pilot protocol and score sheet are prepared. No participant results, public deployment or submission are claimed. |
+
+## Approved v1.2 UX revision — pending re-audit
+
+The owner approved the clarity redesign in [BUILD.md §9](../BUILD.md#9-website-ux-specification--approved-presentation-redesign-v12). Preserve this audit as baseline evidence. After implementation, append measured evidence for each §9.6 acceptance gate, including terminal/current-time distinction, meaningful evidence and replay navigation, accessible visualizations, new actual browser checks and updated demo. Rerun full regression tests and identify the tested commit. Do not mark the redesign passed until those results exist. Human pilot remains pending.
 
 ## Additional checks and decisions
 
