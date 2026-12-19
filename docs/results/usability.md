@@ -81,3 +81,15 @@ Mixed outcomes: the learner case fork (Immediate → Liquidity-aware) gives −$
 
 Final run: `npx playwright test` 16/16 passed in 19.9 s — workflow 5, personas 6, accessibility 3 (axe at 1440 and 390 px plus a keyboard-only path) and capture 2. Commands are in [testing](../testing.md).
 
+## v1.4 visual refinement — approved plan (not measured)
+
+Baseline commit `639313be2982d583823996a545b02bb953cd2532`; owner-provided screenshots of Investigate and Replay show a dense text-heavy selected finding and signed change table, and the replay plot appears compressed toward the right. These are screenshot observations, not human pilot results or a confirmed chart root cause.
+
+| Check | Baseline observation | Proposed v1.4 verification (pending) |
+| --- | --- | --- |
+| Investigate | Important 10/8/2 quantities and loss calculation embedded in prose | Completion bar and exact worked calculation adjacent to actual book; capture actual evidence and compare task friction |
+| Replay | Material contribution deltas available but require table reading | Aligned outcomes + completion and exposure, signed waterfall with exact totals and full detail available |
+| Terminology | Technical terms are necessary but unfamiliar to the owner | Optional definitions beside actual evidence and references, check keyboard/touch discovery |
+| Plot | Large blank left region in owner's screenshot | Instrument baseline, verify actual default range, resize and Fit full timeline; retain user zoom while seeking |
+
+Use real API/native simulation, Golden A and generated scenarios. Record commit, viewport, actual observations/ranges, severity/reproduction, fixes, screenshots, reruns and limits in `docs/results/redesign-v1_4/`. Compare against v1.3 without replacing historical measurements. Scripted agents are not human respondents; no claimed task time, accuracy gain or winning probability before data is collected.
