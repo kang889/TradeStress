@@ -37,3 +37,18 @@ Security (scoped, manual): the OpenAI security-best-practices skill is not insta
 - Windows verification used CMake 4.3.2, MSVC 19.50.35721, Python 3.13.7, Node.js 25.2.1 and npm 11.6.2. Docker compiled with GCC 12.2 and built the frontend with Node.js 22.16.0. UI automation used Playwright 1.61.1 with Chromium 149.
 - Financial timing is tied to the model's recorded event path. Reported nanosecond timings characterize this machine and workload. See [model limitations](data-assumptions.md) and [benchmark limitations](results/README.md).
 - The current Starlette test adapter emits one HTTPX deprecation warning. Tests pass on the pinned stack. The runtime image excludes HTTPX and pytest.
+
+## Approved v1.4 visual refinement — pending acceptance
+
+Baseline `639313be2982d583823996a545b02bb953cd2532`; no v1.4 implementation audited yet. Use BUILD.md §9.7 as the latest contract, retain §9.6 functional requirements and all earlier engine invariants.
+
+| Gate | Evidence required | Status |
+| --- | --- | --- |
+| Investigate visual evidence | Real-case screenshots/assertions: target vs child, completion, exact units, pre-decision book, signed math, all categories and empty/positive cases | Pending |
+| Replay outcome and waterfall | Exact six signed deltas, cumulative range including zero and total, accessible full table, comparisons, pending/verified identity and trade-offs | Pending |
+| Contextual definitions | Accurate model semantics, CME/TT references, accessible disclosure, no new mode | Pending |
+| Timeline layout | Actual diagnosis, start/deadline visible, fit/zoom/seek/resize and branch range checks with captures | Pending |
+| Regression, accessibility and release | Existing tests plus new real-engine checks, focus/axe at 1440/390/320px, Docker and CI | Pending |
+| Walkthrough and demo | Before/after screenshots and observed task friction; actual timed rehearsal and human pilot separately disclosed | Pending |
+
+Baseline CI [50487537811](https://github.com/kang889/TradeStress/actions/runs/50487537811): Python 21 and browser 16 passed, container health/same-origin UI failed with curl exit 56. This is an unresolved release gate, not a verified cause or v1.4 result. Do not modify engine behavior to mask a UI issue.
