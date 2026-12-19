@@ -1,15 +1,19 @@
-# 75-second judge demo
+# 75-second judge demo — v1.2 plan
 
-1. **0–10 s.** Describe a producer holding 10,000 barrels. An intended short futures hedge can fail when the book has insufficient bids.
-2. **10–20 s.** Choose **Run golden fixture**. Point to the synthetic notice and all three policies using the same tape. Identify Golden A as a known-answer test.
-3. **20–35 s.** Select Immediate and inspect **Incomplete hedge**. The engine fills eight contracts, expires two, and leaves 2,000 barrels exposed. Net marked P&L is −$4,800, including −$4,000 incomplete and −$800 execution price gap.
-4. **35–50 s.** Open **decision-0** and show the pre-decision book. The only bid is eight contracts at $79.90 when the reference mark is $80.00. The order is a ten-contract IOC.
-5. **50–67 s.** Rewind and select TWAP-style. Both paths preserve the same prior history and market tape. The golden alternative completes two contracts and marks at −$16,200, $11,400 below Immediate. Show the additional 6,000 residual barrels.
-6. **67–75 s.** Show the measured benchmarks and generated experiments. Disclose that the demo fixture is a controlled test and that the human pilot has not run.
+Status: planned narrative for the approved UI clarity redesign. The controlled fixture results below are verified by the first prototype, but the updated screens and video still require implementation and retesting. Use actual UI labels after the redesign; never fake the results.
+
+1. **0–10 s — Problem.** “A commodity producer holds 10,000 barrels. Oil prices fall. A hedge sized correctly on paper can still fail to execute.” Introduce TradeStress as an execution diagnosis and replay laboratory for finance students and trainee commodity traders.
+2. **10–18 s — Configure.** Show the objective, 10,000 barrels and target of 10 CL contracts. Click the existing controlled Golden A example (proposed label “Try example”); explicitly label it synthetic, known-answer input, not historical trading.
+3. **18–30 s — Compare.** Show the outcome summary before charts: Immediate filled 8/10 contracts, leaves 2,000 barrels exposed, and loses $4,800. Show all three policies sharing the same market. Physical valuation lost $20,000; short futures gained $15,200. Use actual server values.
+4. **30–45 s — Investigate.** Open the incomplete hedge contribution (−$4,000) and execution price gap (−$800). Click evidence and inspect the exact 02:05 pre-decision book: the 10-contract IOC finds eight bids at $79.90 against an $80 reference; two expire. Do not confuse order expiry with the futures contract's expiry. This demonstrates why a sum alone is insufficient.
+5. **45–65 s — Replay.** Rewind to the same recorded decision, select TWAP-style and execute the actual branch API. Show side-by-side original/alternative results and residual exposure BEFORE charts. In Golden A, TWAP-style completes two contracts and marks at −$16,200, $11,400 below Immediate with 6,000 additional residual barrels. Highlight genuinely verified unchanged prior history and external tape. An alternative being worse is meaningful; never force an apparent improvement.
+6. **65–75 s — Evidence.** Briefly show genuine C++ tests/benchmarks and recorded simulation matrix plus verified usability results if collected. Disclose synthetic market limitations and whether human testing remains pending.
+
+After implementation, rehearse and measure actual elapsed time, capture screenshots of the running app, verify all values/labels and refresh the submission link. No inferred winning probability, synthetic user feedback or hardcoded demonstration.
 
 ## Devpost draft
 
-**TradeStress** is a WTI hedge failure workbench. A hedge sized correctly on paper can produce a different result after liquidity, child-order timing and actual prices are considered. TradeStress replays three execution policies on a common synthetic order tape, ties exact integer-cent hedge attribution to recorded engine events and lets a learner replace a policy from an earlier decision against the same market.
+**TradeStress** is a professional WTI hedge execution diagnosis and counterfactual replay laboratory for finance students, trainee commodity traders and trading developers. A hedge sized correctly on paper can produce a different result after liquidity, child-order timing and actual prices are considered. TradeStress replays three execution policies on a common synthetic order tape, ties exact integer-cent hedge attribution to recorded engine events and lets a learner replace a policy from an earlier decision against the same market.
 
 The judging evidence includes a reproducible local or Docker demo, real workflow screenshots, deterministic replay and accounting tests, and a frozen 48-case simulation matrix with 144 retained policy outcomes. Liquidity-aware completed every hedge in that matrix while showing lower marked P&L than Immediate in 22 cases and lower P&L than TWAP-style in 25 cases. These results describe the chosen synthetic model. [Experimental results](results/README.md)
 
