@@ -39,7 +39,7 @@ export function Charts({ original, alternative, cursor, seek, forkTime }: {
       if (event.kind === 'ioc_expire' || (event.kind === 'reference_update' && event.reason === 'shock')) {
         markerByTime.set(`${event.kind}-${event.time_ns}`, {
           time: asTime(event.time_ns), position: 'aboveBar', color: '#a04e29', shape: 'square',
-          text: event.kind === 'ioc_expire' ? 'Expiry' : 'Shock',
+          text: event.kind === 'ioc_expire' ? 'IOC remainder' : 'Shock',
         });
       }
     }
@@ -91,7 +91,7 @@ export function Charts({ original, alternative, cursor, seek, forkTime }: {
 
   return (
     <>
-      <div className="chart-key"><span>WTI reference · USD/bbl</span><span>Net P&amp;L · USD</span>{alternative && <span>Filled contracts</span>}</div>
+      <div className="chart-key"><span>Top pane: WTI reference, USD/bbl</span><span>{alternative ? 'Middle' : 'Bottom'}: net P&amp;L, USD</span>{alternative && <span>Bottom: filled contracts (CL)</span>}<span>Markers: Fill, IOC remainder (unfilled order quantity cancelled), Shock{alternative ? ', Fork' : ''}</span></div>
       <div className={alternative ? 'chart chart-branch' : 'chart'} ref={host} role="group"
         aria-label={alternative ? 'Synchronized original and alternative reference price, P&L and filled contracts through time' : 'WTI reference price and marked net P&L through time'} />
       <p className="chart-credit">Charts by <a href="https://www.tradingview.com/">TradingView</a></p>

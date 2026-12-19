@@ -1,73 +1,91 @@
 import { useState } from 'react';
 import type { FixtureRequest, Presets, ScenarioConfig } from './api/schema';
-import { dollars, dollarsToTicks, money, number, percent, scenarioLabel } from './format';
+import { dollars, money, number, parseTicks, percent, scenarioDescription, scenarioLabel } from './format';
 
 type Props = {
   presets: Presets;
   busy: boolean;
   error: string;
   initial: ScenarioConfig;
+  onChange: (config: ScenarioConfig) => void;
   onRun: (config: ScenarioConfig | FixtureRequest) => void;
 };
 
-export function Setup({ presets, busy, error, initial, onRun }: Props) {
+export function Setup({ presets, busy, error, initial, onChange, onRun }: Props) {
   const [config, setConfig] = useState(initial);
-  const change = <K extends keyof ScenarioConfig>(key: K, value: ScenarioConfig[K]) =>
-    setConfig((current) => ({ ...current, [key]: value }));
+  const [shockText, setShockText] = useState(dollars(initial.shock_size_ticks ?? 200));
+  const shock = parseTicks(shockText, 1, 2000);
+  const shockInvalid = config.scenario === 'inventory_shock' && Boolean(shock.error);
+  // Input: field key/value | Action: update local form and the App-owned draft so Configure keeps edits | Output: none
+  const change = <K extends keyof ScenarioConfig>(key: K, value: ScenarioConfig[K]) => {
+    const next = { ...config, [key]: value };
+    setConfig(next);
+    onChange(next);
+  };
   const barrels = (config.hedge_contracts ?? 0) * presets.contract_barrels;
   const available = config.inventory_barrels ?? 0;
   const coverage = available ? barrels / available : 0;
+  const scenario = config.scenario ?? 'inventory_shock';
 
   return (
     <>
       <div className="page-intro">
         <h1 tabIndex={-1}>Configure a hedge</h1>
-        <p>Analyze how selling WTI futures against existing physical crude inventory performs under a simulated market shock. A short futures position offsets a declining oil valuation; you are not buying physical oil or placing real trades.</p>
+        <p>Analyze how selling WTI crude futures against oil inventory you already hold performs under a simulated market shock. A short futures position gains when the price falls, offsetting the lower inventory value. No physical oil is bought and no real trades are placed.</p>
       </div>
       <div className="setup-grid">
-        <form className="panel" onSubmit={(event) => { event.preventDefault(); onRun(config); }}>
-          <fieldset disabled={busy}>
-            <legend>Market scenario</legend>
-            <div className="row">
-              <label>Scenario
-                <select value={config.scenario} onChange={(event) => change('scenario', event.target.value as ScenarioConfig['scenario'])}>
-                  {presets.scenarios.map((scenario) => <option value={scenario} key={scenario}>{scenarioLabel[scenario]}</option>)}
-                </select>
-              </label>
-              <label>Replay duration
-                <select value={config.duration_minutes} onChange={(event) => change('duration_minutes', Number(event.target.value) as ScenarioConfig['duration_minutes'])}>
-                  {presets.durations_minutes.map((minutes) => <option key={minutes} value={minutes}>{minutes} minutes</option>)}
-                </select>
-              </label>
-            </div>
-            {config.scenario === 'inventory_shock' && <div className="row">
-              <label>Shock direction
-                <select value={config.shock_direction} onChange={(event) => change('shock_direction', event.target.value as ScenarioConfig['shock_direction'])}>
-                  <option value="down">Price falls</option>
-                  <option value="up">Price rises</option>
-                </select>
-              </label>
-              <label>Shock size (USD/barrel)
-                <input required type="number" min="0.01" max="20" step="0.01"
-                  value={config.shock_size_ticks === undefined ? '' : dollars(config.shock_size_ticks)}
-                  onChange={(event) => change('shock_size_ticks', dollarsToTicks(event.target.value))} />
-                <small className="field-note">{config.shock_size_ticks ?? 0} ticks at $0.01 per barrel</small>
-              </label>
-            </div>}
-          </fieldset>
-
+        <form className="panel" onSubmit={(event) => {
+          event.preventDefault();
+          if (!shockInvalid) onRun({ ...config, shock_size_ticks: shock.ticks ?? config.shock_size_ticks });
+        }}>
           <fieldset disabled={busy}>
             <legend>Physical exposure and hedge target</legend>
             <div className="row">
               <label>Existing crude inventory (barrels)
                 <input required type="number" min="1000" max="1000000" value={config.inventory_barrels ?? ''} onChange={(event) => change('inventory_barrels', event.target.valueAsNumber || undefined)} />
               </label>
-              <label>Target short (CL contracts)
+              <label>Target short futures (CL contracts)
                 <input required type="number" min="1" max={Math.floor(available / presets.contract_barrels)}
                   value={config.hedge_contracts ?? ''} onChange={(event) => change('hedge_contracts', event.target.valueAsNumber || undefined)} />
               </label>
             </div>
-            <p className="coverage"><strong>{number(barrels)} barrels</strong> targeted · {percent(coverage)} of physical inventory</p>
+            <p className="coverage"><strong>{number(barrels)} barrels</strong> targeted · {percent(coverage)} of inventory. 1 CL contract = {number(presets.contract_barrels)} barrels. This is a planned quantity; the executed hedge depends on fills.</p>
+          </fieldset>
+
+          <fieldset disabled={busy}>
+            <legend>Market scenario</legend>
+            <div className="row">
+              <div className="field"><label>Scenario
+                <select value={scenario} aria-describedby="scenario-note" onChange={(event) => change('scenario', event.target.value as ScenarioConfig['scenario'])}>
+                  {presets.scenarios.map((item) => <option value={item} key={item}>{scenarioLabel[item]}</option>)}
+                </select></label>
+                <small className="field-note" id="scenario-note">{scenarioDescription[scenario]}</small>
+              </div>
+              <div className="field"><label>Execution window
+                <select value={config.duration_minutes} aria-describedby="window-note" onChange={(event) => change('duration_minutes', Number(event.target.value) as ScenarioConfig['duration_minutes'])}>
+                  {presets.durations_minutes.map((minutes) => <option key={minutes} value={minutes}>{minutes} minutes</option>)}
+                </select></label>
+                <small className="field-note" id="window-note">Time allowed to place the hedge, not a holding period.</small>
+              </div>
+            </div>
+            {scenario === 'inventory_shock' && <div className="row">
+              <label>Shock direction
+                <select value={config.shock_direction} onChange={(event) => change('shock_direction', event.target.value as ScenarioConfig['shock_direction'])}>
+                  <option value="down">Price falls</option>
+                  <option value="up">Price rises</option>
+                </select>
+              </label>
+              <div className="field"><label>Shock size (USD per barrel)
+                <input required inputMode="decimal" type="text" value={shockText} aria-invalid={shockInvalid}
+                  aria-describedby="shock-note" onChange={(event) => {
+                    setShockText(event.target.value);
+                    const parsed = parseTicks(event.target.value, 1, 2000);
+                    if (parsed.ticks !== undefined) change('shock_size_ticks', parsed.ticks);
+                  }} /></label>
+                <small className={shockInvalid ? 'field-note field-error' : 'field-note'} id="shock-note">
+                  {shock.error ?? `${number(shock.ticks!)} ticks of ${money(presets.tick_cents_per_barrel)} per barrel`}</small>
+              </div>
+            </div>}
           </fieldset>
 
           <details className="advanced">
@@ -81,25 +99,25 @@ export function Setup({ presets, busy, error, initial, onRun }: Props) {
           </details>
           {error && <p className="error" role="alert">{error}</p>}
           <div className="actions">
-            <button className="primary" type="submit" disabled={busy}>{busy ? 'Running comparison…' : 'Run comparison'}</button>
-            <button type="button" disabled={busy} onClick={() => onRun({ fixture: presets.fixture })}>Run golden fixture</button>
+            <button className="primary" type="submit" disabled={busy || shockInvalid}>{busy ? 'Running comparison…' : 'Run comparison'}</button>
+            <button type="button" disabled={busy} aria-describedby="example-note" onClick={() => onRun({ fixture: presets.fixture })}>Run example</button>
           </div>
-          {busy && <p role="status" className="muted">Executing all three policies on one seeded market tape.</p>}
+          <p className="muted" id="example-note">The example is a controlled synthetic test (Golden A) with its own fixed inputs: 10,000 barrels, a 10 CL target and a 5-minute execution window. It ignores the fields above.</p>
+          {busy && <p role="status" className="muted">Running all three strategies on one seeded market tape.</p>}
         </form>
         <aside className="setup-aside">
           <section className="panel instrument">
-            <div className="instrument-title"><span className="ticker">CL</span><div><h2>WTI Crude Oil</h2><p>Simulated single futures contract</p></div></div>
+            <div className="instrument-title"><span className="ticker">CL</span><div><h2>WTI Crude Oil futures</h2><p>One simulated contract</p></div></div>
             <dl className="details">
               <div><dt>Contract size</dt><dd>{number(presets.contract_barrels)} barrels</dd></div>
               <div><dt>Minimum tick</dt><dd>{money(presets.tick_cents_per_barrel)} per barrel</dd></div>
               <div><dt>Tick value</dt><dd>{money(presets.tick_value_cents)} per contract</dd></div>
             </dl>
-            <p>Short futures can offset a fall in the model value of oil you already hold. Any barrels outside the filled hedge remain exposed.</p>
             <a href={presets.cme_spec_url}>CME contract specifications</a>
           </section>
           <section className="panel">
             <h2>EIA inventory release context</h2>
-            <p>The standard weekly release is Wednesday at 10:30 a.m. Eastern, with published exceptions. The shock in this replay is hypothetical.</p>
+            <p>The standard weekly petroleum release is Wednesday at 10:30 a.m. Eastern, with published exceptions. The shock here is hypothetical and is not historical order data.</p>
             <a href={presets.eia_schedule_url}>EIA release schedule</a>
           </section>
         </aside>

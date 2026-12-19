@@ -46,7 +46,29 @@ Playwright starts Uvicorn if port 8000 is free. It detects the repository virtua
 [Automated usability findings](results/usability.md) and [human pilot materials](human-pilot.md) track separate activities.
 
 
-### v1.3 focused workflow regression (pending)
+### v1.3 focused workflow regression (run 19 December 2026)
+
+Executed on the v1.3 working tree (base `18da5ef`, Windows 11, Node 25.2.1, Python 3.13.7, MSVC Release, Docker Desktop). Results: native CTest 1/1 (10 Catch2 cases, 2,821 assertions); Linux ASan/UBSan Debug build in `debian:bookworm-slim` 10 cases / 2,821 assertions; `export_schema.py --check` exit 0; pytest 21/21; `npx playwright test` 16/16; `npm audit` 0 vulnerabilities; release image rebuilt and an offline (`--network none`) smoke run served the v1.3 bundle and returned Golden A −480,000 cents and fork deltas −1,200,000 + 60,000 = −1,140,000. The browser suite runs with one worker because the local server allows two concurrent engine calls.
+
+Sanitizer command used on Windows hosts with Docker:
+
+```bash
+docker run --rm -v "$PWD/engine:/src/engine:ro" -v "$PWD/data:/src/data:ro" -w /src debian:bookworm-slim sh -c \
+  "apt-get update && apt-get install -y --no-install-recommends build-essential cmake ca-certificates git && \
+   cmake -S engine -B /tmp/san -DCMAKE_BUILD_TYPE=Debug -DTRADESTRESS_SANITIZERS=ON -DTRADESTRESS_BUILD_BENCHMARKS=OFF && \
+   cmake --build /tmp/san --parallel 6 && ctest --test-dir /tmp/san --output-on-failure"
+```
+
+Coverage of the original plan, now in `frontend/tests/`:
+
+- Configure (`workflow.spec.ts`): example vs custom request bodies, exact `1.5` → 150 ticks, `2.005` and `25` rejected with the typed text kept, scenario description, draft kept on return.
+- Compare: three aligned results with completion bars and percentages, Investigate action above the chart (position assertion), selected-time state before and after the 02:05 order (0 → 8 CL, −$800.00 so far), terminal metrics unchanged by seeking, TradingView credit.
+- Investigate: focused heading and active stage, largest contribution default, Golden A 10 → 8 → 2, −$4,000.00 and −$800.00 formulas, pre-decision book at 02:05 with $79.90, six components, positive incomplete hedge (seed 31), planned exposure (150,000 bbl / 100 CL), empty-book cause and no-evidence empty state (seed 28), unrelated event keeps the checkpoint.
+- Replay: real fork, comparison and "Why the result changed" above the chart (DOM order), Golden A −$12,000 + $600 = −$11,400 and +6,000 bbl, pending choice labelling, a 409 response with retry, late checkpoint with prior fills, mixed-sign trade-off (seed 28), return to Investigate and back keeps the branch, contribution and checkpoint.
+- Accessibility (`accessibility.spec.ts`): axe WCAG 2 A/AA, zero serious/critical issues on all four views including the pending state, at 1440 and 390 px; keyboard-only path with focus on each stage heading; no horizontal page overflow; page and console errors fail the main workflow test.
+- Not covered by a real-run case: price-bound IOC expiry and an all-zero attribution; a search of 768 generated comparisons (2,304 policy runs) found neither.
+
+Original v1.3 test plan (kept for traceability):
 
 Extend existing workflow/persona/accessibility tests rather than weakening assertions. Test against the actual same-origin engine/API, not hardcoded responses. Preserve the existing Golden A and generated scenario coverage.
 

@@ -45,3 +45,39 @@ Baseline is `d3f624d3f7091247148bb4f6886fa2924d18e246` (v1.2). The previous sect
 | Selected-time chart labels and metrics can be confused with terminal values | Explicit final vs selected-time values using authoritative traces; test seek and pre/post state |
 
 Capture fresh actual browser screenshots at 1440 × 960 and 390 × 844 in `docs/results/redesign-v1_3/` (do not overwrite v1.2 or older evidence). Record commit, scenario/seed, severity, reproduction, baseline/new behavior, actual assertions, results and durations. Run all docs/testing.md and BUILD.md §9.6 gates. Human task accuracy and completion time belong to the separate [pilot protocol](../human-pilot.md); no generated human feedback. No v1.3 captures or new runs claimed yet.
+
+## v1.3 focused workflow — scripted walkthrough results (19 December 2026)
+
+Scripted Chromium sessions by Kiro (AI-assisted) through `@playwright/test` 1.61.1 against the real C++ engine and Python API on the same local server. Baseline: v1.2 commit `d3f624d`, rebuilt in a temporary worktree and served on a second port with the identical backend. Revised: v1.3 working tree on `18da5ef`. These are defect-finding observations, **not human feedback**; the [human pilot](../human-pilot.md) remains pending. The table above is superseded by these runtime results.
+
+Screenshots: baseline [`redesign-v1_3/baseline-v1_2/`](redesign-v1_3/baseline-v1_2/), revised [`redesign-v1_3/v1_3/`](redesign-v1_3/v1_3/) (desktop 1440 × 960 and mobile 390 × 844; files `*-1-configure` … `*-5-replay-pending-change`, plus per-persona `judge-*`, `trader-*`, `developer-*`, `learner-*`). Older `719d485` and v1.2 captures are untouched.
+
+### Measured layout (Golden A, top-of-element y in CSS px from page top)
+
+| Measure | v1.2 desktop | v1.3 desktop | v1.2 mobile | v1.3 mobile |
+| --- | --- | --- | --- | --- |
+| Compare page height | 2,619 (Compare + Investigate on one page) | 1,689 | 4,407 | 3,005 |
+| Investigate action | none; diagnosis heading at 1,436, below the chart (961) | 909, above the chart (1,168) | diagnosis at 2,596 | 1,707, above the chart (2,186) |
+| Cause / finding | 1,436 + scroll | 338 on its own view | 2,596 + scroll | 382 |
+| Rewind action | 2,492 | 746 | 4,286 | 1,027 |
+| Replay: comparison vs chart | terminal table 1,257, below chart 709 | comparison 563 and "Why the result changed" 928, above chart 1,536 | table 1,570 below chart 1,028 | 776 and 1,270, above chart 2,194 |
+
+### Findings, fixes and reruns
+
+| Perspective and reproduction | Severity | Baseline (v1.2) observation | v1.3 change and verification |
+| --- | --- | --- | --- |
+| Hackathon judge. Run example, read top to bottom. | High | Diagnosis sat below the chart on one long page; there was no Investigate action and the breadcrumb never showed Investigate as active. | Four views with an active stage button. **Investigate Immediate** sits after the comparison table, before the chart; Investigate leads with the outcome sentence, the largest contribution and the finding. Judge spec asserts the action is within 1.2 screens and the finding within the first screen. |
+| Hackathon judge. Fork Immediate → TWAP-style. | High | The only explanation was "$11,400.00 lower"; the component table sat below the chart. | Original vs alternative table, then "Why the result changed": "Incomplete hedge −$12,000.00 (larger loss) and execution price gap +$600.00 (smaller loss) sum to the −$11,400.00 net change", an exact-sum check, then charts. DOM-order assertion added. |
+| Trading developer. After a branch, change the alternative without running it. | High | The old TWAP-style result stayed in place under a "Liquidity-aware" selector with no pending notice (`baseline-v1_2/desktop-4-replay-pending-change.png`). | Pending notice, "(last run)" column header and dashed stale panels until a new result returns. The first version dimmed stale panels with opacity, which failed axe colour contrast on the "verified" badge; it now uses a dashed border instead. |
+| Commodity trader. Compare at the decision second. | Medium | The book at 02:05 read "No bid or ask" after the fill consumed the bids, although 8 CL at $79.90 existed before the order. | The selected-time panel and book are pinned before the order decision by default ("02:05 · before the order decision", 0 / 10 CL, $79.90 visible); scrubbing to 02:06 shows 8 / 10 CL and −$800.00 so far, with a caption that an order may have consumed earlier bids. |
+| Finance learner (mobile). Liquidity crisis, seed 28, 3,000 bbl, 1 CL. | High (false cause) | — (v1.2 showed the server note only). The first v1.3 finding said "IOC remainder expired after the visible bids were exhausted", which is wrong: the bid side was empty when the order arrived. | The cause now separates empty-book expiries from exhausted bids using the recorded pre-decision book: "expired unfilled because the bid side was empty when the order arrived". The execution-price component with no fills shows an honest empty state with no book and no rewind. |
+| Commodity trader. Positive incomplete hedge (shock up, seed 31, 25,000 bbl, 25 CL). | Medium | Not covered. | Finding shows "unfilled 7 CL" and "This is a gain from the price move, yet those barrels stayed exposed to it"; the row reads "Gain" in words. |
+| Trading developer. TWAP-style, Timing, checkpoint-2, then click a reference-price event. | Medium | Clicking any event could move the selected fork. | Events with no decision in the selected component leave the checkpoint unchanged (asserted); returning from Replay keeps checkpoint-2. |
+| Mobile reader, Investigate. | Medium | — | The finding first rendered after the six-row list; on single-column layouts it now comes first. A sticky touch hover made an unselected row look selected; hover styling is now limited to pointer devices. |
+| Mobile reader, Replay. | Medium | — | axe reported a non-focusable horizontally scrolling region in the delta table; cells now wrap at 390 px with no page overflow. |
+| Any user, charts. | Low | The "Expiry" marker could be read as futures contract expiry. | Marker reads "IOC remainder", and the legend explains it along with each pane's unit. |
+
+Mixed outcomes: the learner case fork (Immediate → Liquidity-aware) gives −$260.00 net and −1,000 residual barrels; the UI states "This is a trade-off: one measure improved while the other worsened", asserted in the test. A search over 768 generated comparisons (2,304 policy runs; 5- and 30-minute windows, all three scenarios, both shock directions, several sizes and seeds 20–39) found no price-bound expiry and no all-zero attribution, so those branches of the finding text are covered by code review only, not by a real-run test.
+
+Final run: `npx playwright test` 16/16 passed in 19.9 s — workflow 5, personas 6, accessibility 3 (axe at 1440 and 390 px plus a keyboard-only path) and capture 2. Commands are in [testing](../testing.md).
+

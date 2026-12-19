@@ -14,20 +14,20 @@ Audit date: 19 December 2026. Scope: first prototype phases 0–6, with live par
 | Reproducible setup, CI and image | Clean MSVC Release configure and build downloaded the pinned upstream sources. GCC 13.3 Debug passed ASan/UBSan under WSL2. Fresh `npm ci` and a production build passed. Multi-stage Docker built and served the UI and API, including a network-isolated demo. The GitHub Actions workflow is checked in and its remote execution awaits a push. |
 | Ownership, presentation and impact evidence | MIT and third-party notices, actual demo script, synthetic disclosures and Devpost draft. A human pilot protocol and score sheet are prepared. No participant results, public deployment or submission are claimed. |
 
-## Approved v1.3 UX revision — pending re-audit
+## Approved v1.3 UX revision — re-audit (19 December 2026)
 
-The owner approved the focused task workflow in [BUILD.md §9](../BUILD.md#9-website-ux-specification--approved-task-focused-presentation-revision-v13). Preserve the earlier audit and v1.2 reports in PROGRESS.md and results/usability.md as historical. The following checks are **pending** and require measured fresh evidence for the implemented v1.3 commit.
+Audited by Kiro against the v1.3 working tree on base `18da5ef` (frontend, tests and docs changed; uncommitted, pending owner review). Engine, Python ledger, API, schema and strategies are unchanged: `git diff 18da5ef -- engine backend` is empty and `export_schema.py --check` passes. Evidence is in [testing](testing.md) (v1.3 regression section) and [usability](results/usability.md) (v1.3 scripted walkthrough results).
 
-| New or reopened requirement | Required evidence |
-| --- | --- |
-| Four focused stages | Actual navigation, primary action, preserved policy/evidence/cursor/checkpoint on return; desktop and mobile screenshots |
-| Configure and Compare | Real example/custom runs, exact dollar/tick input, scenario context, aligned metrics and completion bars, terminal vs selected-time state |
-| Investigate | Signed all-six attribution reconciliation, material default, deterministic cause/observed event/impact, exact matched book and event (including Golden A), neutral/positive/no-evidence cases |
-| Replay | Original vs alternate before charts, six signed deltas reconcile to net change; Golden A −12,000 + 600 = −11,400; preserved prefix, distinct pending/evaluated identity, correct return and retry |
-| Regression and accessibility | Native, sanitizers, Python/schema, browser/E2E/axe, same-origin Docker/CI results and actual tested commit; no weaker assertions |
-| Presentation and evidence | Baseline d3f624d vs revised screenshots/scripted tasks, measured timed demo, README, honest pre-existing work and AI disclosures; human pilot separate/pending until real consent/results |
+| Requirement | Result | Evidence |
+| --- | --- | --- |
+| Four focused stages | Pass | Separate Configure/Compare/Investigate/Replay views from one App-owned state; `aria-current` asserted per stage; return keeps strategy, contribution, event, cursor, checkpoint and branch result (workflow and developer specs); screenshots at 1440 and 390 px |
+| Configure and Compare | Pass | Exact USD→tick parsing that rejects extra precision and out-of-range values; scenario descriptions from the generator contract; example request body `{fixture: "golden_a"}` asserted; aligned completion bars; final-at-deadline vs selected-time panel, with pre- and post-order states asserted |
+| Investigate | Pass, with a coverage gap | Six components on one absolute scale with Gain/Loss/No effect words; largest component default; cause → observed execution → impact; Golden A 10 → 8 → 2, −$4,000 and −$800; positive, planned-exposure, empty-book and no-evidence cases asserted. Price-bound and all-zero texts have no real-run case (none found in 768 generated comparisons) |
+| Replay | Pass | Comparison and delta explanation before charts (DOM order asserted); Golden A −$12,000 + $600 = −$11,400 and +6,000 bbl; exact-sum check rendered from `attribution_deltas_cents`; pending/last-run labelling; 409 + retry; mixed-sign trade-off case; verification badge only when ancestry digests match the comparison |
+| Regression and accessibility | Pass locally; CI pending | Native 10 cases / 2,821 assertions (MSVC Release and Linux ASan/UBSan), pytest 21/21, Playwright 16/16 with axe (0 serious/critical) and a keyboard path, offline Docker smoke. GitHub Actions has not run on this tree (needs a push) |
+| Presentation and evidence | Pass for agent work; owner items pending | Baseline `d3f624d` vs v1.3 screenshots and measured layout table; README controls and demo script use actual labels and values; demo API latency measured (31 ms / 40 ms median). Presenter timing, video, human pilot and submission are owner-dependent |
 
-Do not mark passed merely because the v1.2 agent reported green tests. Record actual commands, outputs, failures, limitations and fixes. No new tests or results are claimed in this documentation-only revision.
+Security (scoped, manual): the OpenAI security-best-practices skill is not installed, so its intent was applied as a checklist, not invoked. The frontend change adds no network endpoint, HTML injection (`dangerouslySetInnerHTML` is unused), storage or secret. All money and quantities still come from the server, which keeps validating every input; the client-side shock parser only blocks malformed text from being submitted. The one new dependency, `@axe-core/playwright` 4.14.1 (MPL-2.0), is test-only, listed in third-party notices and absent from the image; `npm audit` reports 0 vulnerabilities. Python dependencies did not change and pip-audit was not rerun.
 
 ## Additional checks and decisions
 

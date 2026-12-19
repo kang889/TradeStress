@@ -11,6 +11,7 @@ TradeStress original source is MIT licensed. The build fetches pinned upstream l
 | [pytest](https://github.com/pytest-dev/pytest), [HTTPX](https://github.com/encode/httpx) | Python lockfile, tests | MIT, BSD-3-Clause |
 | [React](https://github.com/facebook/react), [Vite](https://github.com/vitejs/vite) | npm lockfile | MIT |
 | [TypeScript](https://github.com/microsoft/TypeScript), [Playwright](https://github.com/microsoft/playwright) | npm lockfile | Apache-2.0 |
+| [axe-core](https://github.com/dequelabs/axe-core), [@axe-core/playwright](https://github.com/dequelabs/axe-core-npm) | npm lockfile, accessibility tests only (not in the application image) | MPL-2.0 |
 | [TradingView Lightweight Charts](https://github.com/tradingview/lightweight-charts/tree/v5.0.8) | 5.0.8 | Apache-2.0 |
 
 The TradingView attribution link and logo appear beside each replay chart. Its notice is included with the static assets and its license ships with the application image. Other bundled packages retain their supplied license notices in their distribution. Build-time packages are installed from package locks. The MIT notice covers original TradeStress code only.

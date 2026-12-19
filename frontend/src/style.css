@@ -15,6 +15,7 @@ body { margin: 0; min-width: 300px }
 button, input, select { font: inherit }
 button { color: var(--ink); cursor: pointer; background: white; border: 1px solid #aebfc9; border-radius: 6px; padding: .52rem .82rem; font-weight: 600 }
 button:hover:not(:disabled) { border-color: var(--accent); background: #ebf7f5 }
+@media (hover: none) { button:hover:not(:disabled) { border-color: #aebfc9; background: white } button.primary:hover:not(:disabled) { background: var(--accent) } }
 button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid #008d82; outline-offset: 3px }
 button:disabled { opacity: .55; cursor: default }
 button.primary { background: var(--accent); color: white; border-color: var(--accent) }
@@ -39,10 +40,16 @@ strong, .mono, dd, td, input[type=number] { font-variant-numeric: tabular-nums }
 .synthetic { font-size: .8rem; color: #b6efe4; white-space: nowrap }
 main { max-width: 1340px; padding: 1.3rem 2rem 4rem; margin: auto }
 .stages { display: flex; gap: .55rem; align-items: center; font-size: .86rem; min-height: 36px; color: #4d6477; flex-wrap: wrap }
-.stages button { padding: .25rem .45rem; background: transparent; border-color: transparent; font-weight: 600 }
-.stages [aria-current=step] { color: var(--accent); font-weight: 750 }
+.stages ol { display: flex; flex-wrap: wrap; gap: .25rem; list-style: none; margin: 0; padding: 0; counter-reset: stage }
+.stages li + li::before { content: "→"; color: #8aa0b0; margin: 0 .2rem }
+.stages button { padding: .3rem .55rem; background: transparent; border-color: transparent; font-weight: 600 }
+.stages [aria-current=step] { color: white; background: var(--accent); border-color: var(--accent) }
+.stages [aria-current=step]:hover { background: #00534b !important }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
 .page-intro { margin: 1rem 0 1.45rem }
 .page-intro p { color: var(--soft); font-size: 1rem }
+.page-intro p.context { font-size: .88rem; margin-top: .3rem }
+h2 .state { margin-left: .6rem; vertical-align: middle }
 .page-intro.compact { margin: 0 0 1rem }
 .page-intro.compact h2 { font-size: 1.55rem }
 .panel { padding: 1.25rem; background: white; border: 1px solid var(--border); border-radius: 9px; box-shadow: 0 2px 4px #192d3209; min-width: 0 }
@@ -95,8 +102,43 @@ thead th { color: #415c70; background: #f1f6f8; white-space: nowrap; text-align:
 .depth th, .depth td { text-align: right; padding-inline: .35rem }
 .book-foot { font-size: .88rem }
 .comparison, .diagnosis, .branch-compare { margin-top: 1.15rem }
-.outcome-line { margin: 0 0 1.1rem; padding: .7rem .9rem; background: #e8f1f5; border-left: 4px solid var(--accent); border-radius: 0 6px 6px 0; color: #22425a; font-size: .95rem }
+.outcome-line { margin: .9rem 0 0; padding: .7rem .9rem; background: #e8f1f5; border-left: 4px solid var(--accent); border-radius: 0 6px 6px 0; color: #22425a; font-size: .95rem }
 .policy-note { display: block; margin-top: .25rem; color: var(--soft); font-size: .76rem; font-weight: 500 }
+.outcome .metrics { margin: .85rem 0 0 }
+.completion { display: inline-flex; align-items: center; gap: .5rem; white-space: nowrap }
+.completion .bar { width: 64px; height: 7px; background: #e1e9ed; border-radius: 4px; overflow: hidden }
+.completion .bar i { display: block; height: 100%; background: var(--accent) }
+.next-action { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; margin-top: .9rem; padding-top: .9rem; border-top: 1px solid var(--border) }
+.market-replay { margin-top: 1.15rem }
+.market-replay .replay-grid { margin-top: .7rem }
+.selected-state { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .5rem; background: #f3f7f9; border: 1px solid var(--border); border-radius: 6px; padding: .6rem .7rem; font-size: .84rem }
+.selected-state dd { margin-top: .1rem }
+.depth-panel { border-left: 1px solid var(--border); padding-left: 1rem }
+.diagnosis-grid { margin-top: .2rem }
+.contributions h2, .evidence h2 { font-size: 1.15rem }
+.contribution strong { text-align: right }
+.contribution strong small, .amount small { display: block; font-size: .7rem; font-weight: 600; color: var(--soft) }
+.amount { font-size: 1.3rem; text-align: right }
+.contribution.zero { padding-block: .35rem; color: var(--soft) }
+.finding-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(230px, 1fr); gap: 1rem; margin-top: .8rem; align-items: start }
+.finding { display: grid; gap: .7rem }
+.finding div { border-left: 3px solid #9cc9c1; padding-left: .7rem }
+.finding dt { font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em }
+.finding dd { font-weight: 500; margin-top: .15rem }
+.finding dd p { margin: 0 0 .25rem }
+.inline-book { border: 1px solid var(--border); border-radius: 6px; padding: .65rem; background: #f5f9fa }
+.inline-book p { margin-top: .15rem }
+.empty-state { background: #f3f6f8; border: 1px dashed #b9c9d1; border-radius: 6px; padding: .7rem; color: #3d5669; font-size: .9rem }
+.field-error { color: #8c2927 }
+.field { display: grid; gap: .28rem; align-content: start }
+.field-note { color: var(--soft); font-size: .78rem; font-weight: 500; line-height: 1.4 }
+code { font-family: ui-monospace, monospace; font-size: .78rem; color: var(--soft); overflow-wrap: anywhere }
+.pending { background: #fff6e0; border: 1px solid #e5c97a; color: #5b4300; padding: .55rem .75rem; border-radius: 6px }
+.stale { border-style: dashed; border-color: #c9a64a; background: #fffdf6 }
+.branch-table td, .branch-table th { white-space: nowrap }
+.branch-table .changed th, .branch-table .changed td { font-weight: 650 }
+.branch-table .total th, .branch-table .total td { border-top: 2px solid #b9c9d1; font-weight: 700 }
+main > .panel + .panel { margin-top: 1.15rem }
 .scroll-table { overflow: auto; margin-top: .65rem }
 .selected { background: #ebf7f3 }
 .selected button { color: #005f53; border-color: #1b8b7c }
@@ -122,7 +164,10 @@ thead th { color: #415c70; background: #f1f6f8; white-space: nowrap; text-align:
 .branch-form { display: flex; align-items: end; gap: .65rem; margin-top: .8rem; flex-wrap: wrap }
 .hashes { padding: .6rem; overflow-wrap: anywhere; font-family: ui-monospace, monospace }
 @media (max-width: 900px) {
-  .replay-grid, .diagnosis-grid { grid-template-columns: 1fr }
+  .replay-grid, .diagnosis-grid, .finding-grid { grid-template-columns: 1fr }
+  .diagnosis-grid .evidence { order: -1 }
+  .depth-panel { border-left: 0; padding-left: 0 }
+  .selected-state { grid-template-columns: repeat(3, minmax(0, 1fr)) }
   .setup-grid { grid-template-columns: 1.4fr 1fr }
 }
 @media (max-width: 650px) {
@@ -130,13 +175,15 @@ thead th { color: #415c70; background: #f1f6f8; white-space: nowrap; text-align:
   .topbar-inner { align-items: flex-start; flex-direction: column; gap: .28rem }
   .brand-context { display: none }
   .setup-grid, .row { grid-template-columns: 1fr }
-  .metrics, .fork-facts { grid-template-columns: repeat(2, minmax(0,1fr)) }
+  .metrics, .fork-facts, .selected-state { grid-template-columns: repeat(2, minmax(0,1fr)) }
   .panel { padding: .85rem }
   .formula-inputs { grid-template-columns: repeat(2, minmax(0,1fr)) }
   .policy-table thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
   .policy-table, .policy-table tbody { display: block }
-  .policy-table tr { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .3rem .65rem; margin-bottom: .65rem; padding: .55rem; border: 1px solid var(--border); border-radius: 6px }
+  .policy-table tr { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: .25rem .5rem; margin-bottom: .5rem; padding: .5rem; border: 1px solid var(--border); border-radius: 6px }
+  .policy-table td[data-label="Hedge completed"] { grid-column: 1 / -1 }
   .policy-table th { grid-column: 1 / -1 }
   .policy-table th, .policy-table td { display: block; border: 0; padding: .12rem }
   .policy-table td::before { content: attr(data-label); display: block; color: var(--soft); font-size: .72rem; font-weight: 650 }
+  .branch-table td, .branch-table th { white-space: normal; padding-inline: .3rem; font-size: .8rem }
 }

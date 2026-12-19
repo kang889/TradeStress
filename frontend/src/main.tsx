@@ -1,18 +1,32 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import type { Checkpoint, Comparison, FixtureRequest, Presets, Run, ScenarioConfig } from './api/schema';
+import type { Checkpoint, Comparison, FixtureRequest, Presets, ScenarioConfig } from './api/schema';
 import { compare, getPresets } from './api/client';
 import { Branch } from './Branch';
+import { Diagnosis } from './Diagnosis';
+import { materialContribution, policies, type Focus, type Policy, type Replay, type Stage } from './format';
 import { Setup } from './Setup';
 import { Workspace } from './Workspace';
 import './style.css';
+
+const stages: [Stage, string][] = [['configure', 'Configure'], ['compare', 'Compare'], ['investigate', 'Investigate'], ['replay', 'Replay']];
+
+// Input: comparison | Action: default per-policy focus at the decision time with the most material contribution | Output: focus map
+function initialFocus(comparison: Comparison) {
+  return Object.fromEntries(comparison.runs.map((run) => [run.policy, {
+    cursor: run.decision_time_ns, cursorDecision: run.decisions[0]?.decision_id, category: materialContribution(run),
+  }])) as Record<Policy, Focus>;
+}
 
 function App() {
   const [presets, setPresets] = useState<Presets>();
   const [comparison, setComparison] = useState<Comparison>();
   const [request, setRequest] = useState<ScenarioConfig | FixtureRequest>();
-  const [selected, setSelected] = useState<Run['policy']>('immediate');
-  const [point, setPoint] = useState<Checkpoint>();
+  const [draft, setDraft] = useState<ScenarioConfig>();
+  const [stage, setStage] = useState<Stage>('configure');
+  const [selected, setSelected] = useState<Policy>('immediate');
+  const [focus, setFocus] = useState<Record<Policy, Focus>>();
+  const [replay, setReplay] = useState<Replay>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -22,18 +36,21 @@ function App() {
   }
   useEffect(load, []);
   useEffect(() => {
+    window.scrollTo(0, 0);
     document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true });
-  }, [comparison, point, presets]);
+  }, [stage, presets]);
 
   async function run(config: ScenarioConfig | FixtureRequest) {
     setBusy(true);
     setError('');
     try {
-      setComparison(await compare(config));
+      const result = await compare(config);
+      setComparison(result);
       setRequest(config);
       setSelected('immediate');
-      setPoint(undefined);
-      window.scrollTo(0, 0);
+      setFocus(initialFocus(result));
+      setReplay(undefined);
+      setStage('compare');
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'The comparison failed.');
     } finally {
@@ -41,39 +58,47 @@ function App() {
     }
   }
 
-  const original = comparison?.runs.find((item) => item.policy === selected);
+  const available = (item: Stage) => item === 'configure' || (item === 'replay' ? Boolean(replay) : Boolean(comparison));
+  const run_ = comparison?.runs.find((item) => item.policy === selected);
+  const updateFocus = (policy: Policy) => (change: Partial<Focus>) =>
+    setFocus((current) => current && { ...current, [policy]: { ...current[policy], ...change } });
+  function rewind(point: Checkpoint) {
+    setReplay((current) => current && current.policy === selected && current.point.checkpoint_id === point.checkpoint_id
+      ? current : { policy: selected, point, alternate: policies.find((item) => item !== selected)! });
+    setStage('replay');
+  }
+
+  let view;
+  if (stage !== 'configure' && comparison && request && focus && run_) {
+    if (stage === 'compare') view = <Workspace comparison={comparison} selected={selected} onSelect={setSelected}
+      focus={focus[selected]} setFocus={updateFocus(selected)} investigate={() => setStage('investigate')} />;
+    else if (stage === 'investigate') view = <Diagnosis comparison={comparison} run={run_} focus={focus[selected]}
+      setFocus={updateFocus(selected)} rewind={rewind} showTimeline={() => setStage('compare')} />;
+    else if (replay) {
+      const original = comparison.runs.find((item) => item.policy === replay.policy)!;
+      view = <Branch comparison={comparison} run={original} replay={replay} config={request} setReplay={setReplay}
+        back={() => { setSelected(replay.policy); setStage('investigate'); }} />;
+    }
+  }
   return (
     <>
       <header className="topbar">
         <div className="topbar-inner">
-          <div className="identity"><span className="brand-mark" aria-hidden="true"><i /><i /><i /></span><strong>TradeStress</strong><span className="brand-context">WTI hedge workbench</span></div>
+          <div className="identity"><span className="brand-mark" aria-hidden="true"><i /><i /><i /></span><strong>TradeStress</strong><span className="brand-context">WTI crude (CL) hedge workbench</span></div>
           <span className="synthetic">Synthetic market — hypothetical execution</span>
         </div>
       </header>
       <main>
         <nav className="stages" aria-label="Workflow">
-          <button type="button" aria-current={!comparison ? 'step' : undefined} onClick={() => {
-            setComparison(undefined); setPoint(undefined); setError('');
-          }}>Configure</button>
-          <span aria-hidden="true">→</span>
-          <button type="button" disabled={!comparison} aria-current={comparison && !point ? 'step' : undefined}
-            onClick={() => { setPoint(undefined); window.scrollTo(0, 0); }}>Compare</button>
-          <span aria-hidden="true">→</span>
-          <button type="button" disabled={!comparison || Boolean(point)} aria-current={undefined}
-            onClick={() => { setPoint(undefined); document.getElementById('diagnosis-heading')?.scrollIntoView({ block: 'start' }); }}>Investigate</button>
-          <span aria-hidden="true">→</span>
-          <button type="button" disabled={!point} aria-current={point ? 'step' : undefined}
-            onClick={() => window.scrollTo(0, 0)}>Replay</button>
+          <ol>{stages.map(([id, label]) =>
+            <li key={id}><button type="button" disabled={!available(id)} aria-current={stage === id ? 'step' : undefined}
+              onClick={() => { setError(''); setStage(id); }}>{label}</button></li>)}
+          </ol>
         </nav>
-
-        {comparison && original && request && point ? <Branch comparison={comparison} run={original} point={point}
-          config={request} back={() => { setPoint(undefined); window.scrollTo(0, 0); }} /> :
-          comparison ? <Workspace comparison={comparison} selected={selected} onSelect={setSelected}
-            rewind={(checkpoint) => { setPoint(checkpoint); window.scrollTo(0, 0); }} /> :
-          presets ? <Setup presets={presets} busy={busy} error={error}
-            initial={request && !('fixture' in request) ? request : presets.defaults} onRun={(config) => void run(config)} /> :
+        {view ?? (presets ? <Setup presets={presets} busy={busy} error={error} initial={draft ?? presets.defaults}
+          onChange={setDraft} onRun={(config) => void run(config)} /> :
           error ? <section className="panel"><p role="alert" className="error">{error}</p><button type="button" onClick={load}>Retry</button></section> :
-          <p role="status">Loading simulation inputs…</p>}
+          <p role="status">Loading simulation inputs…</p>)}
       </main>
     </>
   );

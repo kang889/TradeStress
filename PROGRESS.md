@@ -122,14 +122,39 @@ Confirmed §9 gaps still open in the prototype (verified live, not just in sourc
 No v1.2 React implementation was performed in this step; the working tree is unchanged except for the Graphify output and Playwright artifacts. Phase 4 §9 checkboxes remain unchecked.
 
 
-## Approved v1.3 — focused judge-facing workflow (19 December 2026, pending)
+## Approved v1.3 — focused judge-facing workflow (19 December 2026)
 
-Owner approved BUILD.md v1.3 §9. Scope is presentation clarity, not a beginner mode. Latest implementation baseline is [d3f624d](https://github.com/kang889/TradeStress/commit/d3f624d3f7091247148bb4f6886fa2924d18e246). The documentation review found that Compare and Investigate still share a long scroll page, Investigate defaults to incomplete hedge and exposes formulas/IDs ahead of evidence, replay tables sit below charts with no upfront signed attribution delta explanation, changing alternative can leave an old result visible without a pending-state label, and returning remounts the original investigation. These findings came from source and committed screenshots, not a new application run. Preserve prior measurements and the three strategies, engine, API, ledger and original public schema.
+Owner approved BUILD.md v1.3 §9. Scope is presentation clarity, not a beginner mode. Baseline [d3f624d](https://github.com/kang889/TradeStress/commit/d3f624d3f7091247148bb4f6886fa2924d18e246). The owner's source/screenshot review found that Compare and Investigate shared one long page, Investigate defaulted to incomplete hedge and put formulas/IDs ahead of evidence, the replay table sat below the charts with no delta explanation, a changed alternative left the old result unlabelled, and returning remounted the investigation. All five were reproduced in the running v1.2 build before any change (`docs/results/redesign-v1_3/baseline-v1_2/`).
 
-- [ ] Phase 4: implement focused Configure / Compare / Investigate / Replay views, correct state/navigation, readable scenario/units and primary actions (§9.1–9.3).
-- [ ] Phase 4: implement evidence-linked cause → observed execution → financial impact (§9.4), most material default, accurate event/book/checkpoint selection, expanded technical records on demand.
-- [ ] Phase 4: implement original/alternate terminal comparison + reconciled signed change explanation ahead of charts (§9.5), stale/pending identity and return context.
-- [ ] Phase 5: run and record all §9.6 gates and docs/testing.md, before/after screenshots vs d3f624d, baseline/new scripted tasks, accessibility, full regression; human pilot separate and owner-dependent.
-- [ ] Phase 6: fresh audit, README controls, demo capture and disclosures, CI and release checks. Record exact tested commit and actual skill use; no unverified completion or win claims.
+Implementation by Kiro on the working tree over `18da5ef`. **Not committed**: the owner asked to review before any commit or push.
 
-Next agent: start at Phase 4 v1.3; read BUILD.md §0 and §9–14 and relevant docs. Use existing ten repo skills; Graphify local CLI when supported (no MCP server requirement); Playwright real-browser workflow plus checked-in E2E suite. Do not restart Phases 0–3 or add dependencies/features. This commit changes Markdown only; no new code, test runs, or human results are claimed.
+- [x] Phase 4 (§9.1–9.3): four focused views selected from App-owned state; per-strategy focus (contribution, event, decision, checkpoint, cursor) and the replay (point, pending alternative, last result) survive navigation. Stage bar with `aria-current`, prominent next action per view. Configure: exact USD/bbl → tick parser that keeps typed text and rejects extra precision or range, scenario descriptions restating the generator contract, unit and window notes, **Run example** with its fixed Golden A inputs. Compare: final-at-deadline summary and physical/futures reconciliation, three-strategy table with completion bars, **Investigate {strategy}** before a secondary "Market replay at selected time" section whose state panel and book are pinned before or after the order decision.
+- [x] Phase 4 (§9.4): six signed components on one absolute scale with Gain/Loss/No effect words; the largest selected by default; a deterministic cause → observed execution → monetary impact finding built from the ledger's formula inputs and trace (`format.ts finding()`), beside the exact pre-decision book; honest empty states; event selection never moves the fork to an unrelated checkpoint; events and calculations in two details elements.
+- [x] Phase 4 (§9.5): aligned original/alternative/change table (net P&L, contracts, residual barrels, fill events), a sign-aware summary that names trade-offs, "Why the result changed" from `attribution_deltas_cents` with an exact-sum check, then the six-row delta table, then synchronized charts. Pending choice labelled "(last run)" with stale panels; error with retry; verified badge only when ancestry digests match.
+- [x] Phase 5: §9.6 gates run. Baseline vs v1.3 scripted walkthroughs (judge, commodity trader, trading developer, finance learner), measured layout positions, findings/fixes/reruns in `docs/results/usability.md`; screenshots in `docs/results/redesign-v1_3/`. Human pilot not run.
+- [x] Phase 6 (agent part): audit, README controls, demo script with actual labels/values and measured app latency, third-party notice for the test-only axe dependency. GitHub Actions, presenter timing/video, publishing and Devpost submission are owner-dependent.
+
+Changed files: `frontend/src/{main,Setup,Workspace,Diagnosis,Branch,Charts,OrderBook}.tsx`, `format.ts`, `style.css`; `frontend/tests/{workflow,personas,accessibility,redesign-capture}.spec.ts`; `README.md`, `THIRD_PARTY_NOTICES.md`, `docs/{audit,demo,testing}.md`, `docs/results/usability.md`, this file. No engine, backend, schema, strategy or dependency change (`git diff 18da5ef -- engine backend` is empty).
+
+Verification actually executed on this tree:
+
+| Gate | Command | Result |
+| --- | --- | --- |
+| Native (Windows) | `cmake --build build/engine --config Release`, `ctest -C Release`, `tradestress_tests.exe` | 1/1; 10 cases, 2,821 assertions |
+| Native sanitizers | Debug ASan/UBSan build in `debian:bookworm-slim` (command in docs/testing.md) | 10 cases, 2,821 assertions |
+| Schema | `python export_schema.py --check` | exit 0 |
+| Python | `python -m pytest -p no:cacheprovider` | 21 passed |
+| Frontend build | `npm run build` (tsc + Vite) | pass |
+| Browser | `npx playwright test` (one worker) | 16/16 in 19.9 s |
+| Accessibility | axe WCAG 2 A/AA on all four views incl. pending state, 1440 and 390 px; keyboard-only path | 0 serious/critical |
+| Dependencies | `npm audit` | 0 vulnerabilities |
+| Release | `docker build -t tradestress .`, offline `--network none` smoke | v1.3 bundle served; Golden A −480,000 cents; fork deltas −1,200,000 + 60,000 = −1,140,000 |
+| Architecture | `graphify update .` then `graphify explain` on `App()`, `Diagnosis()`, `Branch()`, `finding()` | 627 nodes, 1,317 edges; new edges stay within frontend components, `format.ts` helpers and the existing API client |
+
+Usability problems found and fixed during the walkthroughs (details in usability.md): diagnosis below the chart with no action (High); no delta explanation before charts (High); stale branch result unlabelled (High); a false "bids exhausted" cause when the book was empty (High, found in the first v1.3 draft); post-fill empty book shown at the decision second (Medium); stale-panel opacity failing contrast and a non-focusable scrolling table on mobile (axe); finding below the list on mobile and sticky touch hover (Medium); misaligned Investigate panels; "Expiry" marker ambiguity (Low).
+
+Skills used (from `.agents/skills/`, versions as recorded above): **UI/UX Pro Max** — hierarchy, colour-not-only (sign words), focus, touch hover, mobile reflow and table checks; **Vercel React Best Practices** — shared state lifted to the parent, derived values in render, no new effects beyond playback; **Ponytail** — in-place refactor of existing components, no new framework or chart library; **Playwright** — real-browser captures, layout measurements and the checked-in suite (the skill's bash wrapper is not usable on PowerShell, so `@playwright/test` was driven directly); **Superpowers verification-before-completion and systematic-debugging** — every claim above was rerun and read, failures traced to cause (e.g. the empty-book misattribution, axe failures); **Graphify** local CLI — impact check. **Modern C++** and **Property-Based Testing** were not triggered (no native, matching or accounting change); the native and sanitizer gates were rerun unchanged. The §0.2 OpenAI security-best-practices skill is not installed; its checklist was applied manually (see docs/audit.md).
+
+Known limits: no real-run case for a price-bound IOC expiry or an all-zero attribution (none in 768 generated comparisons); those finding texts are reviewed but untested in the browser. The local Playwright suite needs one worker. Presenter timing was not measured.
+
+Pending (owner): review and commit; GitHub Actions run after push; human pilot with real consenting participants (`docs/human-pilot.md`); demo rehearsal, recording and submission.
