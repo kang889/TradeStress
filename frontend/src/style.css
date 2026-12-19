@@ -233,11 +233,13 @@ main > .panel + .panel { margin-top: 1.15rem }
   .policy-table th, .policy-table td { display: block; border: 0; padding: .12rem }
   .policy-table td::before { content: attr(data-label); display: block; color: var(--soft); font-size: .72rem; font-weight: 650 }
   .branch-table td, .branch-table th { white-space: normal; padding-inline: .3rem; font-size: .8rem }
+  .branch-compare .branch-table th { overflow-wrap: anywhere }
   .branch-table .completion { white-space: normal; flex-wrap: wrap; gap: .2rem }
   .branch-table .completion .bar { width: 44px }
   .waterfall li { grid-template-columns: 1fr auto; gap: .2rem .6rem }
   .waterfall .wf-track { grid-column: 1 / -1; grid-row: 2 }
   .wf-axis { grid-template-columns: 1fr } .wf-axis > span:empty { display: none }
   .wf-value { text-align: right }
-  .delta-tiles { grid-template-columns: 1fr 1fr; gap: .5rem }
+  .delta-tiles { display: flex; flex-wrap: wrap; gap: .5rem }
+  .delta-tile { flex: 1 }
 }
