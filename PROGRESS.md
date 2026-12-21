@@ -203,3 +203,14 @@ Implemented on the working tree over `53497e5` (UI base `639313b`). **Not commit
 Skills actually used (from `.agents/skills/`): **UI/UX Pro Max** — quick-reference checks for colour-not-only (sign words, hatched unfilled segment), chart legends/direct labels, data-table alternatives, focus and 320/390 px reflow; the CLI search was not run. **Vercel React Best Practices** — derived values in render, no new effects beyond the chart's own subscriptions, no inline component definitions, no new state in App. **Ponytail** — in-place edits, one new 19-line file to avoid an import cycle, no library added. **Graphify** 0.9.97 CLI — `explain` for blast radius; it lacks the `callers`/`importers` commands the skill documents, so `explain` was used instead. **Playwright** — `@playwright/test` driven directly; the skill's bash wrapper and `playwright-cli` were not used on PowerShell. **Superpowers systematic-debugging / verification-before-completion** — chart and CI failures reproduced and root-caused before fixing, red/green checks, every gate above rerun fresh. Modern C++ and Property-Based Testing not triggered (no native or accounting change).
 
 Remaining: GitHub Actions confirmation of the smoke fix; local Docker sanitizer runs are intermittent on this host (above) until `vm.mmap_rnd_bits` is lowered; owner review/commit; human pilot (`docs/human-pilot.md`) and timed demo rehearsal; Lightweight Charts clips the first/last time-axis labels at the fitted edges (cosmetic, not fixed).
+
+## Approved v1.5 — focused relationship/readability improvements (21 December 2026)
+
+Baseline `a53ba71706faa50fb668e97736623e3b8c8d19b9`; [CI 50500927396](https://github.com/kang889/TradeStress/actions/runs/50500927396) succeeded, superseding earlier remote CI failures for that commit. Owner reports Render deployed; live URL not recorded here. Owner-led walkthrough using Golden A and liquidity crisis 150,000 bbl/150 CL/5 min/seed 42 identified specific comprehension friction; not formal pilot data. §9.8 approved, all implementation items pending:
+- [ ] Clarify simulation clock vs hedge decision window; retain real scheduling.
+- [ ] Compact actual per-strategy order timeline; distinguish submitted, partial/full and skipped decisions.
+- [ ] Investigate price breakdown and exact P&L linkage (highest priority); no-fill states.
+- [ ] Unhedged reference adjacent to comparison; not a fourth policy.
+- [ ] Reset zoom and direct chart labels, readable at normal zoom/mobile.
+- [ ] Focused browser/helper tests, existing Playwright/npm build, actual CI status after push; concise evidence and audit. At most four new representative screenshots only if needed. No extra dependencies, no native/backend/schema change or extensive retesting unrelated to this UI scope.
+Human pilot and judge rehearsal pending; no claims of measured improvement.
