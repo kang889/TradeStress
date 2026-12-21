@@ -82,6 +82,6 @@ Baseline `639313be2982d583823996a545b02bb953cd2532`; no v1.4 implementation audi
 
 Baseline CI [50487537811](https://github.com/kang889/TradeStress/actions/runs/50487537811): Python 21 and browser 16 passed, container health/same-origin UI failed with curl exit 56. This is an unresolved release gate, not a verified cause or v1.4 result. Do not modify engine behavior to mask a UI issue.
 
-## v1.5 focused readability — pending
+## v1.5 focused readability — local verification
 
-The latest implemented v1.4 baseline `a53ba71706faa50fb668e97736623e3b8c8d19b9` passed [GitHub Actions](https://github.com/kang889/TradeStress/actions/runs/50500927396); earlier failed CI runs above are historical. Acceptance of §9.8 is pending. Verify elapsed time and correct scheduling semantics; event-based execution timeline, price breakdown and weighted precision/no fills; physical-only reference and unchanged benchmark; clear chart controls and responsive reflow; exact accounting, branch identity and existing test gates retained. Record only real evidence; owner walkthrough is qualitative feedback, not formal pilot data. No expanded native/backend scope.
+The v1.5 working tree passed the production frontend build and focused checks against the real API and engine. Trace aggregation, signed P&L, unhedged reference, fork identity and responsive chart controls were verified locally. Owner review and v1.5 CI are pending. [Verification results](testing.md#v15-focused-regression) · [v1.4 baseline CI](https://github.com/kang889/TradeStress/actions/runs/50500927396)

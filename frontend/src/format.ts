@@ -1,4 +1,4 @@
-import type { BranchResult, Checkpoint, Contribution, Decision, Run } from './api/schema';
+import type { BranchResult, Checkpoint, Comparison, Contribution, Decision, Run } from './api/schema';
 
 export const second = 1_000_000_000;
 export const policies = ['immediate', 'twap', 'liquidity_aware'] as const;
@@ -19,9 +19,9 @@ export const policyLabel = {
   liquidity_aware: 'Liquidity-aware',
 };
 export const policyDescription = {
-  immediate: 'One IOC sell for the full target at the decision time',
-  twap: 'Time-weighted: scheduled equal-size IOC slices',
-  liquidity_aware: 'Sizes each IOC to visible bid depth and time left',
+  immediate: 'One IOC attempt for the full target',
+  twap: 'Scheduled IOC slices',
+  liquidity_aware: 'Adapts order size to bid depth within a price bound, time left and remaining target',
 };
 export const scenarioLabel = {
   normal: 'Normal',
@@ -37,6 +37,9 @@ export const scenarioDescription = {
 
 const numberFormat = new Intl.NumberFormat('en-US');
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+const weightedCurrency = new Intl.NumberFormat('en-US', {
+  style: 'currency', currency: 'USD', minimumFractionDigits: 4, maximumFractionDigits: 4,
+});
 export const number = (value: number) => numberFormat.format(value);
 export const money = (cents: number) => currency.format(cents / 100);
 export const signed = (cents: number) => (cents > 0 ? '+' : '') + money(cents);
@@ -63,6 +66,50 @@ export const dollars = (ticks: number) => (ticks / 100).toFixed(2);
 export function clock(time: number) {
   const seconds = Math.floor(time / second);
   return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+export function executionPrices(run: Pick<Run, 'fills' | 'average_sell_price_ticks'>) {
+  const quantity = run.fills.reduce((sum, fill) => sum + fill.fill_qty, 0);
+  const arrival = run.fills.reduce((sum, fill) => sum + fill.fill_qty * fill.arrival_mark_ticks, 0);
+  return {
+    arrival: quantity ? weightedCurrency.format(arrival / quantity / 100) : 'N/A',
+    sale: quantity && run.average_sell_price_ticks !== null ? weightedCurrency.format(run.average_sell_price_ticks / 100) : 'N/A',
+  };
+}
+
+export function unhedgedPnl(comparison: Pick<Comparison, 'runs' | 'scenario_config'>) {
+  const [reference] = comparison.runs;
+  if (reference && comparison.scenario_config.inventory_barrels !== undefined && comparison.runs.every((run) =>
+    run.physical_pnl_cents === reference.physical_pnl_cents &&
+    run.decision_time_ns === reference.decision_time_ns && run.deadline_ns === reference.deadline_ns &&
+    run.initial_mark_ticks === reference.initial_mark_ticks && run.terminal_mark_ticks === reference.terminal_mark_ticks
+  )) return reference.physical_pnl_cents;
+}
+
+export const executionStatus = { full: 'Full fill', partial: 'Partial fill', unfilled: 'No fill', skipped: 'No order submitted' };
+
+export function executionRecords(run: Run) {
+  type ExecutionEvent = Extract<TraceRecord, { kind: 'submit' | 'fill' | 'ioc_expire' }>;
+  const byDecision = new Map<string, ExecutionEvent[]>();
+  for (const event of [...run.events, ...run.fills]) {
+    if (event.kind !== 'submit' && event.kind !== 'fill' && event.kind !== 'ioc_expire') continue;
+    const records = byDecision.get(event.decision_id) ?? [];
+    records.push(event);
+    byDecision.set(event.decision_id, records);
+  }
+  return run.decisions.map((decision) => {
+    const records = byDecision.get(decision.decision_id) ?? [];
+    let submitted = 0;
+    let filled = 0;
+    let remainder = 0;
+    for (const event of records) {
+      if (event.kind === 'submit') submitted += event.requested_qty;
+      if (event.kind === 'fill') filled += event.fill_qty;
+      if (event.kind === 'ioc_expire') remainder += event.unfilled_qty;
+    }
+    const status: keyof typeof executionStatus = !submitted ? 'skipped' : !filled ? 'unfilled' : filled < submitted ? 'partial' : 'full';
+    return { decision, submitted, filled, remainder, status, records: records.sort((a, b) => a.sequence - b.sequence) };
+  });
 }
 
 export function snapshotAt(run: Run, time: number) {

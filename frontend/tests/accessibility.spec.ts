@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 // Input: page | Action: run axe (WCAG 2 A/AA) over the current view and keep serious/critical issues | Output: violation ids
 async function scan(page: Page) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   return result.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id}: ${v.nodes[0]?.target}`);
 }
@@ -14,6 +15,11 @@ for (const [name, width, height] of [['desktop', 1440, 960], ['mobile', 390, 844
     expect(await scan(page), 'Configure').toEqual([]);
     await page.getByRole('button', { name: 'Run example' }).click();
     await expect(page.getByRole('heading', { name: 'Compare execution strategies' })).toBeVisible();
+    const records = page.getByText('Exact execution records', { exact: true });
+    await records.focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('region', { name: 'Execution records table' })).toBeFocused();
     expect(await scan(page), 'Compare').toEqual([]);
     await page.getByRole('button', { name: 'Investigate Immediate' }).click();
     await page.getByText('Recorded events').click();

@@ -206,11 +206,10 @@ Remaining: GitHub Actions confirmation of the smoke fix; local Docker sanitizer 
 
 ## Approved v1.5 — focused relationship/readability improvements (21 December 2026)
 
-Baseline `a53ba71706faa50fb668e97736623e3b8c8d19b9`; [CI 50500927396](https://github.com/kang889/TradeStress/actions/runs/50500927396) succeeded, superseding earlier remote CI failures for that commit. Owner reports Render deployed; live URL not recorded here. Owner-led walkthrough using Golden A and liquidity crisis 150,000 bbl/150 CL/5 min/seed 42 identified specific comprehension friction; not formal pilot data. §9.8 approved, all implementation items pending:
-- [ ] Clarify simulation clock vs hedge decision window; retain real scheduling.
-- [ ] Compact actual per-strategy order timeline; distinguish submitted, partial/full and skipped decisions.
-- [ ] Investigate price breakdown and exact P&L linkage (highest priority); no-fill states.
-- [ ] Unhedged reference adjacent to comparison; not a fourth policy.
-- [ ] Reset zoom and direct chart labels, readable at normal zoom/mobile.
-- [ ] Focused browser/helper tests, existing Playwright/npm build, actual CI status after push; concise evidence and audit. At most four new representative screenshots only if needed. No extra dependencies, no native/backend/schema change or extensive retesting unrelated to this UI scope.
-Human pilot and judge rehearsal pending; no claims of measured improvement.
+All five §9.8 changes are in the review working tree. Compare and Replay show start, first decision, deadline and the trading period. Compare adds the per-strategy trace timeline with keyboard-accessible exact records, plus the verified physical-only outcome. Investigate links four prices to signed timing, execution and reconciled P&L. Compare and Replay expose Reset zoom and elapsed chart ranges. Replay labels the evaluated lines and shows numerical values at the selected time.
+
+The TypeScript/Vite build and 18 selected Playwright checks passed across the focused Windows runs. Golden A and the 150,000 bbl / 150 CL seed 42 crisis matched the financial oracles. The Linux Chromium follow-up passed seven focused checks across the initial run and rerun. It exposed a 320 px overflow in Investigate that the replay button now avoids by wrapping. Keyboard, axe and page reflow were verified at 1440, 390 and 320 CSS px on both platforms. [Commands and results](docs/testing.md#v15-focused-regression)
+
+Used the repo-installed skills listed above. Ponytail guided in-place reuse, UI/UX Pro Max guided labels and reflow, and Vercel React Best Practices guided deriving values from the existing response and keeping chart zoom state on seek. Playwright used the repository runner. Superpowers guided the failing baseline assertion, diagnosis of failed checks and final verification. Source and caller inspection covered this frontend-only change, so the local Graphify index was not rebuilt.
+
+Owner review, v1.5 CI, human pilot and judge rehearsal are pending. The last recorded CI pass is for the [v1.4 baseline](https://github.com/kang889/TradeStress/actions/runs/50500927396).

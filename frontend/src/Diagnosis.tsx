@@ -4,7 +4,7 @@ import { OrderBook } from './OrderBook';
 import { Terms, terms } from './Terms';
 import { runContext } from './Workspace';
 import {
-  clock, direction, eventLabel, eventText, finding, materialContribution, money, number, percent, policyLabel, signed, tone,
+  clock, direction, eventLabel, eventText, executionPrices, finding, materialContribution, money, number, percent, policyLabel, signed, tone,
   type Focus, type TraceRecord,
 } from './format';
 
@@ -55,7 +55,7 @@ export function Diagnosis({ comparison, run, focus, setFocus, rewind, showTimeli
       <div className="page-intro">
         <h1 tabIndex={-1}>Investigate the result</h1>
         <p><strong>{policyLabel[run.policy]}</strong> ended at <strong className={tone(run.net_pnl_cents)}>{signed(run.net_pnl_cents)}</strong> net marked P&amp;L at the {clock(run.deadline_ns)} deadline, with {run.filled_contracts} of {run.intended_contracts} CL filled.</p>
-        <p className="context">{runContext(comparison, run)}</p>
+        <p className="context">{runContext(comparison)} · Elapsed {clock(0)}–{clock(run.deadline_ns)} · First decision {clock(run.decision_time_ns)} · Trading period {clock(run.deadline_ns - run.decision_time_ns)}</p>
       </div>
       <div className="diagnosis-grid">
         <section className="panel contributions" aria-labelledby="attribution-heading">
@@ -68,7 +68,6 @@ export function Diagnosis({ comparison, run, focus, setFocus, rewind, showTimeli
             <strong className={tone(row.signed_cents)}>{signed(row.signed_cents)}<small>{direction(row.signed_cents)}</small></strong>
           </button>)}
           <div className="contribution-total"><span>Reconciled net P&amp;L</span><strong className={tone(run.net_pnl_cents)}>{signed(run.net_pnl_cents)}</strong></div>
-          <p className="muted">Physical {signed(run.physical_pnl_cents)} + short futures {signed(run.short_futures_pnl_cents)} gives the same total; the components are a different view of it, not extra losses.</p>
         </section>
 
         {active && result ? <section className="panel evidence" aria-labelledby="finding-heading">
@@ -83,6 +82,7 @@ export function Diagnosis({ comparison, run, focus, setFocus, rewind, showTimeli
             {decision ? <OrderBook book={decision.book} time={decision.time_ns} preDecision inline /> :
               <p className="empty-state">No order decision is linked to this component, so no pre-decision book applies.</p>}
           </div>
+          <ExecutionPriceBreakdown run={run} feePerContract={comparison.scenario_config.fee_per_contract_cents ?? 0} />
           <Terms ids={terms[active.id]} />
           {point ? <div className="rewind-box">
             <label>Decision to replace
@@ -124,10 +124,37 @@ export function Diagnosis({ comparison, run, focus, setFocus, rewind, showTimeli
             <p className="muted">Ledger note: {active.explanation}</p>
           </details>
         </section> : <section className="panel evidence"><h2>No contribution to explain</h2>
-          <p className="empty-state">All six components are $0.00, so the result equals the paper hedge. Select a component to see its inputs.</p></section>}
+          <p className="empty-state">All six components are $0.00, so the result equals the paper hedge. Select a component to see its inputs.</p>
+          <ExecutionPriceBreakdown run={run} feePerContract={comparison.scenario_config.fee_per_contract_cents ?? 0} />
+        </section>}
       </div>
     </>
   );
+}
+
+function ExecutionPriceBreakdown({ run, feePerContract }: { run: Run; feePerContract: number }) {
+  const prices = executionPrices(run);
+  const timing = run.attribution.find((row) => row.id === 'timing_pnl')!.signed_cents;
+  const gap = run.attribution.find((row) => row.id === 'execution_price_pnl')!.signed_cents;
+  const fees = run.attribution.find((row) => row.id === 'fee_pnl')!.signed_cents;
+  const versus = (value: number) => value > 0 ? 'above' : value < 0 ? 'below' : 'equal to';
+  return <section className="price-breakdown" aria-labelledby="price-breakdown-heading">
+    <h3 id="price-breakdown-heading">Execution price breakdown</h3>
+    <p className="muted">USD per barrel · {number(run.filled_contracts)} of {number(run.intended_contracts)} target CL filled. Reference marks are model benchmarks. The selling price comes from futures fills.</p>
+    <dl className="execution-prices">
+      <div><dt>Decision reference</dt><dd>{money(run.initial_mark_ticks)}</dd></div>
+      <div><dt>Arrival reference · fill-weighted average</dt><dd>{prices.arrival}</dd></div>
+      <div><dt>Futures selling price · fill-weighted average</dt><dd>{prices.sale}</dd></div>
+      <div><dt>Deadline reference</dt><dd>{money(run.terminal_mark_ticks)}</dd></div>
+    </dl>
+    <div className="price-impacts">
+      <p><strong>Timing {signed(timing)}</strong>{run.filled_contracts > 0 && ` · Average arrival reference ${versus(timing)} decision reference.`}</p>
+      <p><strong>Execution gap {signed(gap)}</strong>{run.filled_contracts > 0 && ` · Average sale ${versus(gap)} arrival reference.`}</p>
+      {run.filled_contracts === 0 && <p className="muted">No fills to contribute timing or execution P&amp;L.</p>}
+    </div>
+    <p>Physical inventory {signed(run.physical_pnl_cents)} + short futures {signed(run.short_futures_pnl_cents)} + fees {signed(fees)} = <strong>net {signed(run.net_pnl_cents)}</strong>.</p>
+    <p className="muted">Short futures are marked from their sale prices to the deadline reference. The physical inventory remains held. {feePerContract ? `Fee ${money(feePerContract)} per filled CL.` : 'No fee configured.'}</p>
+  </section>;
 }
 
 const plural = (count: number) => `${count} contract${count === 1 ? '' : 's'}`;

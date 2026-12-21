@@ -1,5 +1,21 @@
 import { expect, test } from '@playwright/test';
-import { waterfall } from '../src/format';
+import type { Fill, Run } from '../src/api/schema';
+import { executionPrices, unhedgedPnl, waterfall } from '../src/format';
+
+test('execution prices weight arrival by CL and display the ledger selling average to four decimals', () => {
+  const fills = [{ fill_qty: 1, arrival_mark_ticks: 8000 }, { fill_qty: 3, arrival_mark_ticks: 8011 }] as Fill[];
+  expect(executionPrices({ fills, average_sell_price_ticks: 8002.75 })).toEqual({ arrival: '$80.0825', sale: '$80.0275' });
+  expect(executionPrices({ fills: [], average_sell_price_ticks: null })).toEqual({ arrival: 'N/A', sale: 'N/A' });
+});
+
+test('unhedged reference is unavailable when markets or physical outcomes disagree', () => {
+  const reference = { physical_pnl_cents: 0, initial_mark_ticks: 80, terminal_mark_ticks: 80, decision_time_ns: 1, deadline_ns: 2 } as Run;
+  const comparison = { scenario_config: { inventory_barrels: 10_000 }, runs: [reference, reference] };
+  expect(unhedgedPnl(comparison)).toBe(0);
+  for (const change of [{ physical_pnl_cents: 1 }, { initial_mark_ticks: 81 }, { terminal_mark_ticks: 81 }, { decision_time_ns: 0 }, { deadline_ns: 3 }]) {
+    expect(unhedgedPnl({ ...comparison, runs: [reference, { ...reference, ...change }] })).toBeUndefined();
+  }
+});
 
 // Helper tests with directly supplied signed cents (§9.7.5); these are not observed market results.
 const rows = (...changes: number[]) => changes.map((change, i) => ({ id: `c${i}`, label: `C${i}`, change }));

@@ -27,33 +27,36 @@ export function Charts({ original, alternative, cursor, seek, forkTime }: {
       grid: { vertLines: { color: '#f1f4f6' }, horzLines: { color: '#edf2f4' } },
       crosshair: { mode: CrosshairMode.Hidden },
       // Keep the visible time range (fitted or user-zoomed) when the width changes; otherwise widening leaves a blank left area.
-      timeScale: { timeVisible: true, secondsVisible: true, lockVisibleTimeRangeOnResize: true, tickMarkFormatter: (time: number) => clock(time * second) },
+      timeScale: { timeVisible: true, secondsVisible: true, lockVisibleTimeRangeOnResize: true, fixLeftEdge: true, fixRightEdge: true,
+        tickMarkFormatter: (time: number) => clock(time * second) },
       localization: { timeFormatter: (time: number) => clock(time * second) },
       rightPriceScale: { borderColor: '#dde7ea', minimumWidth: 81 },
     });
     chartRef.current = chart;
-    const price = chart.addSeries(LineSeries, { color: COLORS.mark, lineWidth: 2, title: 'WTI $/bbl', priceLineVisible: false }, 0);
+    const price = chart.addSeries(LineSeries, { color: COLORS.mark, lineWidth: 2, title: 'WTI USD/bbl', priceLineVisible: false }, 0);
     price.setData(Array.from(marks, ([time, value]) => ({ time: asTime(time), value: value / 100 })));
 
     const markerByTime = new Map<string, SeriesMarker<UTCTimestamp>>();
     for (const fill of original.fills) {
-      markerByTime.set(`fill-${fill.time_ns}`, { time: asTime(fill.time_ns), position: 'belowBar', color: COLORS.original, shape: 'circle', text: 'Fill' });
+      markerByTime.set(`fill-${fill.time_ns}`, { time: asTime(fill.time_ns), position: 'belowBar', color: COLORS.original, shape: 'circle' });
     }
     for (const event of original.events) {
       if (event.kind === 'ioc_expire' || (event.kind === 'reference_update' && event.reason === 'shock')) {
         markerByTime.set(`${event.kind}-${event.time_ns}`, {
           time: asTime(event.time_ns), position: 'aboveBar', color: '#a04e29', shape: 'square',
-          text: event.kind === 'ioc_expire' ? 'IOC remainder' : 'Shock',
+          text: event.kind === 'reference_update' ? 'Shock' : undefined,
         });
       }
     }
     for (const decision of original.decisions) {
       if (decision.reason === 'no_bid') {
         markerByTime.set(`skip-${decision.time_ns}`, {
-          time: asTime(decision.time_ns), position: 'aboveBar', color: '#a04e29', shape: 'square', text: 'No bid',
+          time: asTime(decision.time_ns), position: 'belowBar', color: '#a04e29', shape: 'square',
         });
       }
     }
+    markerByTime.set('decision', { time: asTime(original.decision_time_ns), position: 'belowBar', color: COLORS.mark,
+      shape: 'arrowUp', text: 'First decision' });
     if (forkTime !== undefined) {
       markerByTime.set('fork', { time: asTime(forkTime), position: 'aboveBar', color: COLORS.alternative, shape: 'arrowDown', text: 'Fork' });
     }
@@ -61,13 +64,14 @@ export function Charts({ original, alternative, cursor, seek, forkTime }: {
     markerSeries.current = createSeriesMarkers(price);
 
     const addRun = (run: Run, style: 'original' | 'alternative') => {
-      const pnl = chart.addSeries(LineSeries, { color: COLORS[style], lineWidth: 2, title: policyLabel[run.policy],
+      const identity = style === 'original' ? 'Original' : 'Alternative';
+      const pnl = chart.addSeries(LineSeries, { color: COLORS[style], lineWidth: 2, title: alternative ? `${identity} USD` : 'Net P&L USD',
         priceLineVisible: false, lineStyle: style === 'alternative' ? LineStyle.Dashed : LineStyle.Solid }, 1);
       const points = new Map(run.pnl_path.map((item) => [item.time_ns, item.net_pnl_cents]));
       pnl.setData(Array.from(points, ([time, value]) => ({ time: asTime(time), value: value / 100 })));
       if (alternative) {
         const contracts = chart.addSeries(LineSeries, { color: COLORS[style], lineWidth: 2, lineType: LineType.WithSteps,
-          title: policyLabel[run.policy], priceFormat: { type: 'price', precision: 0, minMove: 1 },
+          title: `${identity} CL`, priceFormat: { type: 'price', precision: 0, minMove: 1 },
           priceLineVisible: false, lineStyle: style === 'alternative' ? LineStyle.Dashed : LineStyle.Solid }, 2);
         const quantities = new Map(run.snapshots.map((item) => [item.time_ns, item.filled_contracts]));
         contracts.setData(Array.from(quantities, ([time, value]) => ({ time: asTime(time), value })));
@@ -105,12 +109,21 @@ export function Charts({ original, alternative, cursor, seek, forkTime }: {
 
   return (
     <>
-      <div className="chart-key"><span>Top pane: WTI reference, USD/bbl</span><span>{alternative ? 'Middle' : 'Bottom'}: net P&amp;L, USD</span>{alternative && <span>Bottom: filled contracts (CL)</span>}<span>Markers: Fill, IOC remainder (unfilled order quantity cancelled), Shock{alternative ? ', Fork' : ''}</span></div>
+      <div className="chart-toolbar">
+        <p>Elapsed time · <span className="chart-range">Visible {visible || '—'} of 00:00–{clock(original.deadline_ns)}</span></p>
+        <button type="button" title="Show full simulation" onClick={() => chartRef.current?.timeScale().fitContent()}>Reset zoom</button>
+      </div>
+      <div className="chart-key"><span>Top · WTI reference (USD/bbl)</span><span>{alternative ? 'Middle' : 'Bottom'} · Net P&amp;L (USD)</span>
+        {alternative && <span>Bottom · Filled contracts (CL)</span>}
+      </div>
+      {alternative && <div className="chart-key chart-lines">
+        <span><i className="original" aria-hidden="true" />Original · {policyLabel[original.policy]} (solid)</span>
+        <span><i className="alternative" aria-hidden="true" />Alternative · {policyLabel[alternative.policy]} (dashed)</span>
+      </div>}
       <div className={alternative ? 'chart chart-branch' : 'chart'} ref={host} role="group"
         aria-label={alternative ? 'Synchronized original and alternative reference price, P&L and filled contracts through time' : 'WTI reference price and marked net P&L through time'} />
-      <p className="chart-credit"><span className="chart-range">Visible {visible || '—'} of 00:00–{clock(original.deadline_ns)}</span>
-        <button type="button" className="fit-button" onClick={() => chartRef.current?.timeScale().fitContent()}>Fit full timeline</button>
-        <span>Charts by <a href="https://www.tradingview.com/">TradingView</a></span></p>
+      <div className="chart-footer"><p className="muted">{alternative ? 'Original events · ' : ''}Circle: fill · Square above: IOC remainder · Square below: no bid</p>
+        <p className="chart-credit">Charts by <a href="https://www.tradingview.com/">TradingView</a></p></div>
     </>
   );
 }

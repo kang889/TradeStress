@@ -1,6 +1,8 @@
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import type { Comparison } from '../src/api/schema';
+import { clock } from '../src/format';
 
 // BUILD.md §9.7 checks against the real engine and API.
 async function shot(page: Page, name: string) {
@@ -21,6 +23,93 @@ async function fork(page: Page, policy: string) {
   await expect(page.getByRole('heading', { name: 'Why the result changed' })).toBeVisible();
 }
 const range = (page: Page, scope: string) => page.locator(`${scope} .chart-range`);
+
+for (const fixture of [true, false]) test(`v1.5 readability on ${fixture ? 'Golden A' : 'seed 42 liquidity crisis'}`, async ({ page }) => {
+  await page.goto('/');
+  if (!fixture) {
+    await page.getByRole('combobox', { name: 'Scenario', exact: true }).selectOption('liquidity_crisis');
+    await page.getByLabel('Simulation duration').selectOption('5');
+    await page.getByLabel('Existing crude inventory (barrels)').fill('150000');
+    await page.getByLabel('Target short futures (CL contracts)').fill('150');
+    await page.getByText('Advanced inputs').click();
+    await page.getByLabel('Tape seed').fill('42');
+    await page.getByLabel('Initial price (ticks)').fill('8000');
+    await page.getByLabel('Constant basis (ticks)').fill('0');
+    await page.getByLabel('Fee per filled contract (cents)').fill('0');
+  }
+  const response = page.waitForResponse((res) => res.url().endsWith('/api/v1/runs'));
+  await page.getByRole('button', { name: fixture ? 'Run example' : 'Run comparison' }).click();
+  const comparison: Comparison = await (await response).json();
+  expect(comparison.runs.map((run) => run.filled_contracts)).toEqual(fixture ? [8, 2, 1] : [5, 91, 150]);
+  await expect(page.getByLabel('Simulation clock')).toHaveText(/Start\s*00:00\s*First decision\s*02:05\s*Deadline\s*05:00\s*Trading period\s*02:55/);
+  const reference = page.getByRole('region', { name: 'No hedge — physical inventory only (reference)' });
+  await expect(reference).toContainText(fixture ? '-$20,000.00' : '+$3,000.00');
+  await expect(reference).toContainText(fixture ? '10,000 bbl exposed' : '150,000 bbl exposed');
+  await expect(reference).toContainText('0 CL filled · 0% of target');
+  await expect(reference.getByRole('button')).toHaveCount(0);
+
+  const timeline = page.getByRole('region', { name: 'Strategy execution timeline' });
+  await timeline.getByText('Exact execution records', { exact: true }).click();
+  const rows = timeline.locator('tbody tr');
+  const expected = comparison.runs.flatMap((run) => run.decisions.map((decision) => {
+    const orders = run.events.filter((event) => event.kind === 'submit').filter((event) => event.decision_id === decision.decision_id);
+    const expiries = run.events.filter((event) => event.kind === 'ioc_expire').filter((event) => event.decision_id === decision.decision_id);
+    const fills = run.fills.filter((fill) => fill.decision_id === decision.decision_id);
+    const submitted = orders.reduce((sum, event) => sum + event.requested_qty, 0);
+    const filled = fills.reduce((sum, fill) => sum + fill.fill_qty, 0);
+    const remainder = expiries.reduce((sum, event) => sum + event.unfilled_qty, 0);
+    const outcome = !orders.length ? 'No order submitted · no bid' : !filled ? 'No fill' : remainder ? 'Partial fill' : 'Full fill';
+    return [clock(decision.time_ns), decision.planned_qty, submitted, filled, remainder, outcome].map(String);
+  }));
+  await expect(rows).toHaveCount(expected.length);
+  expect(await rows.evaluateAll((visibleRows) => visibleRows.map((row) => Array.from(row.children).slice(1, 7).map((cell) => cell.textContent)))).toEqual(expected);
+  const markers = timeline.locator('.execution-track .execution-mark');
+  await expect(markers).toHaveCount(expected.length);
+  const classes = { 'Full fill': 'full', 'Partial fill': 'partial', 'No fill': 'unfilled', 'No order submitted · no bid': 'skipped' };
+  expect(await markers.evaluateAll((marks) => marks.map((mark) => mark.classList[1]))).toEqual(
+    expected.map((row) => classes[row[5] as keyof typeof classes]),
+  );
+  const positions = await markers.evaluateAll((marks) => marks.map((mark) => parseFloat((mark as HTMLElement).style.left)));
+  comparison.runs.flatMap((run) => run.decisions.map((decision) => 100 * decision.time_ns / run.deadline_ns))
+    .forEach((position, index) => expect(positions[index]).toBeCloseTo(position, 3));
+  if (fixture) {
+    await expect(rows.first()).toContainText('Partial fill');
+    await expect(rows.first()).toContainText('2 contracts cancelled');
+    await expect(rows.filter({ hasText: 'No order submitted · no bid' }).first()).toBeVisible();
+  }
+
+  if (!fixture) await page.getByRole('button', { name: 'TWAP-style', exact: true }).click();
+  await page.getByRole('button', { name: fixture ? 'Investigate Immediate' : 'Investigate TWAP-style' }).click();
+  const prices = page.getByRole('region', { name: 'Execution price breakdown' });
+  await expect(prices.locator('.execution-prices dd')).toHaveText(fixture
+    ? ['$80.00', '$80.0000', '$79.9000', '$78.00'] : ['$79.84', '$79.8902', '$79.8575', '$79.86']);
+  await expect(prices).toContainText(fixture ? '-$800.00' : '-$2,980.00');
+  await expect(prices).toContainText(fixture ? '+$15,200.00' : '-$230.00');
+  await expect(prices).toContainText(fixture ? '-$4,800.00' : '+$2,770.00');
+  if (!fixture) {
+    await expect(prices).toContainText('+$4,570.00');
+    const amounts = new Map(comparison.runs[1].attribution.map((row) => [row.id, row.signed_cents]));
+    expect(Object.fromEntries(amounts)).toEqual({ planned_exposure_pnl: 0, incomplete_hedge_pnl: 118000, timing_pnl: 457000,
+      execution_price_pnl: -298000, fee_pnl: 0, basis_pnl: 0 });
+    expect([...amounts.values()].reduce((sum, value) => sum + value, 0)).toBe(277000);
+    await expect(page.locator('.contributions button strong')).toHaveText(['$0.00No effect', '+$1,180.00Gain', '+$4,570.00Gain', '-$2,980.00Loss', '$0.00No effect', '$0.00No effect']);
+    await expect(page.locator('.contribution-total')).toContainText('+$2,770.00');
+    expect(comparison.runs[2]).toMatchObject({ physical_pnl_cents: 300000, short_futures_pnl_cents: 13000, net_pnl_cents: 313000 });
+    expect(Object.fromEntries(comparison.runs[2].attribution.map((row) => [row.id, row.signed_cents]))).toMatchObject({
+      timing_pnl: 627000, execution_price_pnl: -314000,
+    });
+
+    const late = comparison.runs[1].eligible_checkpoints.find((point) => point.prior_filled_contracts > 0)!;
+    await page.getByLabel('Decision to replace').selectOption(late.checkpoint_id);
+    await fork(page, 'liquidity_aware');
+    await expect(page.getByLabel('Simulation clock')).toContainText('First decision02:05');
+    await expect(page.getByText(`Same market tape and history to ${clock(late.time_ns)} verified`)).toBeVisible();
+    await expect(page.getByLabel('Selected time')).toHaveAttribute('aria-valuetext', clock(late.time_ns));
+    await page.getByLabel('Alternative strategy').selectOption('immediate');
+    await expect(page.getByRole('columnheader', { name: 'Alternative · Liquidity-aware (last run)' })).toBeVisible();
+    await expect(page.getByText('Alternative · Liquidity-aware (dashed)', { exact: true })).toBeVisible();
+  }
+});
 
 test('Golden A Investigate shows quantities, completion, worked equations and the matching book', async ({ page }) => {
   await example(page);
@@ -134,13 +223,17 @@ test('timeline fits the full window, survives resize and seeking, and refits on 
   await page.waitForTimeout(1200);
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await expect(compareRange).toHaveText(zoomed!);
-  await page.locator('.market-replay').getByRole('button', { name: 'Fit full timeline' }).click();
+  const reset = page.locator('.market-replay').getByRole('button', { name: 'Reset zoom', exact: true });
+  await expect(reset).toHaveAccessibleDescription('Show full simulation');
+  await reset.click();
   await expect(compareRange).toHaveText('Visible 00:00–05:00 of 00:00–05:00');
 
   await page.getByRole('button', { name: 'Investigate Immediate' }).click();
   await fork(page, 'twap');
   const replayRange = range(page, 'section:has(#sync-heading)');
   await expect(replayRange).toHaveText('Visible 00:00–05:00 of 00:00–05:00');
+  await expect(page.getByLabel('Simulation clock')).toContainText('02:05');
+  await expect(page.getByText('Alternative · TWAP-style (dashed)', { exact: true })).toBeVisible();
   for (const width of [1600, 390, 320, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(replayRange, `after resize to ${width}px`).toHaveText('Visible 00:00–05:00 of 00:00–05:00');
@@ -169,7 +262,7 @@ test('generated no-fill, positive and under-hedge cases keep honest visuals', as
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.getByRole('combobox', { name: 'Scenario', exact: true }).selectOption('liquidity_crisis');
-  await page.getByLabel('Execution window').selectOption('5');
+  await page.getByLabel('Simulation duration').selectOption('5');
   await page.getByLabel('Existing crude inventory (barrels)').fill('3000');
   await page.getByLabel('Target short futures (CL contracts)').fill('1');
   await page.getByText('Advanced inputs').click();
@@ -181,6 +274,7 @@ test('generated no-fill, positive and under-hedge cases keep honest visuals', as
   await expect(bars.nth(0)).toContainText('0% filled');
   await expect(bars.nth(1)).toContainText('requested 1 CL with 0 CL bid visible → filled 0 CL');
   await page.getByRole('button', { name: /Execution price gap/ }).click();
+  await expect(page.getByRole('region', { name: 'Execution price breakdown' }).locator('.execution-prices dd')).toHaveText([/^\$\d+\.\d{2}$/, 'N/A', 'N/A', /^\$\d+\.\d{2}$/]);
   await expect(page.getByRole('region', { name: 'Fill prices' })).toHaveCount(0);
   await expect(page.getByLabel('Finding').locator('.equation li')).toHaveText(['$0.00']);
   // Finding precedes the book and stays within the viewport width.
@@ -190,21 +284,27 @@ test('generated no-fill, positive and under-hedge cases keep honest visuals', as
   // Positive incomplete hedge: upward shock, seed 31, 25,000 bbl, 25 CL.
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.goto('/');
-  await page.getByLabel('Execution window').selectOption('5');
+  await page.getByLabel('Simulation duration').selectOption('5');
   await page.getByLabel('Shock direction').selectOption('up');
   await page.getByLabel('Existing crude inventory (barrels)').fill('25000');
   await page.getByLabel('Target short futures (CL contracts)').fill('25');
   await page.getByText('Advanced inputs').click();
   await page.getByLabel('Tape seed').fill('31');
+  await page.getByLabel('Constant basis (ticks)').fill('17');
+  await page.getByLabel('Fee per filled contract (cents)').fill('123');
   await page.getByRole('button', { name: 'Run comparison' }).click();
   await page.getByRole('button', { name: 'Investigate Immediate' }).click();
   await expect(page.getByLabel('Finding').locator('figure.quantity').first()).toContainText('72% filled');
   await expect(page.getByLabel('Finding').locator('.equation li').first()).toContainText('7 unfilled CL × 1,000 bbl/CL = 7,000 unhedged target barrels');
   await expect(page.getByLabel('Finding')).toContainText('yet those barrels stayed exposed');
+  const breakdown = page.getByRole('region', { name: 'Execution price breakdown' });
+  await expect(breakdown).toContainText('fees -$22.14');
+  await expect(breakdown).toContainText('Fee $1.23 per filled CL');
+  await expect(page.getByRole('button', { name: /Basis/ })).toContainText('$0.00');
 
   // Under-hedge: 150,000 bbl with a 100 CL target leaves planned exposure outside the target.
   await page.goto('/');
-  await page.getByLabel('Execution window').selectOption('5');
+  await page.getByLabel('Simulation duration').selectOption('5');
   await page.getByLabel('Existing crude inventory (barrels)').fill('150000');
   await page.getByLabel('Target short futures (CL contracts)').fill('100');
   await page.getByRole('button', { name: 'Run comparison' }).click();

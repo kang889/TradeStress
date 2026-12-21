@@ -1,18 +1,68 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState, type CSSProperties } from 'react';
 import type { Comparison, Decision, Run } from './api/schema';
 import { Charts } from './Charts';
 import { OrderBook } from './OrderBook';
 import { Terms } from './Terms';
 import {
-  clock, money, number, percent, policyDescription, policyLabel, scenarioLabel, second, signed, stateAt, tone,
+  clock, eventLabel, eventText, executionRecords, executionStatus, money, number, percent, policyDescription,
+  policyLabel, scenarioLabel, second, signed, stateAt, tone, unhedgedPnl,
   type Focus, type Policy,
 } from './format';
 
 // Input: comparison | Action: one-line run identity shared by Compare, Investigate and Replay | Output: text
-export function runContext(comparison: Comparison, run: Run) {
+export function runContext(comparison: Comparison) {
   const market = comparison.fixture ? 'Example: Golden A fixture' : scenarioLabel[comparison.scenario_config.scenario ?? 'inventory_shock'];
-  return `WTI / CL · ${market} · seed ${comparison.market_tape.seed} · decision ${clock(run.decision_time_ns)} · deadline ${clock(run.deadline_ns)}`;
+  return `WTI / CL · ${market} · seed ${comparison.market_tape.seed}`;
 }
+
+export function SimulationClock({ run }: { run: Run }) {
+  return <dl className="simulation-clock" aria-label="Simulation clock">
+    <div><dt>Start</dt><dd>{clock(0)}</dd></div>
+    <div><dt>First decision</dt><dd>{clock(run.decision_time_ns)}</dd></div>
+    <div><dt>Deadline</dt><dd>{clock(run.deadline_ns)}</dd></div>
+    <div><dt>Trading period</dt><dd>{clock(run.deadline_ns - run.decision_time_ns)}</dd></div>
+  </dl>;
+}
+
+const ExecutionTimeline = memo(function ExecutionTimeline({ runs }: { runs: Run[] }) {
+  const { deadline_ns: deadline, decision_time_ns: start } = runs[0];
+  const lanes = runs.map((run) => ({ run, rows: executionRecords(run) }));
+  const position = (time: number) => `${100 * time / deadline}%`;
+
+  return <section className="execution-timeline" aria-labelledby="execution-heading">
+    <h3 id="execution-heading">Strategy execution timeline</h3>
+    <p className="muted">Each strategy trades independently on the same tape. Markers show the outcome of each recorded decision.</p>
+    <div className="execution-plot" aria-hidden="true" style={{ '--decision-time': position(start) } as CSSProperties}>
+      <div className="execution-axis"><span>{clock(0)}</span><span className="decision-tick">{clock(start)}</span><span>{clock(deadline)}</span></div>
+      {lanes.map(({ run, rows }) => <div className="execution-lane" key={run.run_id}>
+        <span>{policyLabel[run.policy]}</span>
+        <div className="execution-track">
+          {rows.map(({ decision, status }) => <span key={decision.decision_id} className={`execution-mark ${status}`}
+            style={{ left: position(decision.time_ns) }} />)}
+        </div>
+      </div>)}
+    </div>
+    <div className="execution-key">
+      {Object.entries(executionStatus).map(([status, label]) => <span key={status}><i className={`execution-mark ${status}`} aria-hidden="true" />{label}</span>)}
+    </div>
+    <details>
+      <summary>Exact execution records</summary>
+      <p className="muted">Times are elapsed. Quantities are in CL. Each fill is listed under its order decision.</p>
+      <div className="scroll-table execution-records" role="region" tabIndex={0} aria-label="Execution records table">
+        <table>
+          <thead><tr><th scope="col">Strategy</th><th scope="col">Decision</th><th scope="col">Planned CL</th><th scope="col">Submitted CL</th>
+            <th scope="col">Filled CL</th><th scope="col">IOC remainder CL</th><th scope="col">Outcome</th><th scope="col">Recorded events</th></tr></thead>
+          <tbody>{lanes.flatMap(({ run, rows }) => rows.map(({ decision, submitted, filled, remainder, status, records }) =>
+            <tr key={`${run.run_id}-${decision.decision_id}`}>
+              <th scope="row">{policyLabel[run.policy]}</th><td>{clock(decision.time_ns)}</td><td>{decision.planned_qty}</td><td>{submitted}</td><td>{filled}</td><td>{remainder}</td>
+              <td>{executionStatus[status]}{decision.reason === 'no_bid' && ' · no bid'}</td>
+              <td>{records.length ? records.map((record) => <div key={record.event_id}>{clock(record.time_ns)} · {eventLabel(record)} · {eventText(record)}</div>) : '—'}</td>
+            </tr>))}</tbody>
+        </table>
+      </div>
+    </details>
+  </section>;
+});
 
 export function Workspace({ comparison, selected, onSelect, focus, setFocus, investigate }: {
   comparison: Comparison; selected: Policy; onSelect: (value: Policy) => void;
@@ -43,12 +93,14 @@ export function Workspace({ comparison, selected, onSelect, focus, setFocus, inv
   };
   const fees = run.attribution.find((row) => row.id === 'fee_pnl')?.signed_cents ?? 0;
   const shortfall = run.implementation_shortfall_cents;
+  const unhedged = unhedgedPnl(comparison);
 
   return (
     <>
       <div className="page-intro">
         <h1 tabIndex={-1}>Compare execution strategies</h1>
-        <p>{runContext(comparison, run)}</p>
+        <p>{runContext(comparison)} · Elapsed simulation time</p>
+        <SimulationClock run={run} />
       </div>
       <section className="panel outcome" aria-labelledby="outcome-heading">
         <div className="section-heading"><h2 id="outcome-heading">{policyLabel[run.policy]}: final results at deadline {clock(deadline)}</h2></div>
@@ -80,12 +132,20 @@ export function Workspace({ comparison, selected, onSelect, focus, setFocus, inv
               <td data-label="Max drawdown">{money(item.max_drawdown_cents)}</td>
             </tr>)}</tbody>
         </table></div>
+        <section className="unhedged" aria-labelledby="unhedged-heading">
+          <h3 id="unhedged-heading">No hedge — physical inventory only (reference)</h3>
+          {unhedged === undefined ? <p role="status">Reference unavailable. The comparison is missing inventory or has inconsistent physical P&amp;L or reference marks and times.</p> : <>
+            <p><strong className={tone(unhedged)}>{signed(unhedged)}</strong> decision-to-deadline P&amp;L · {number(comparison.scenario_config.inventory_barrels!)} bbl exposed</p>
+            <p className="muted">0 CL filled · 0% of target · No fees · Constant basis. Positive P&amp;L alone can still leave all barrels exposed.</p>
+          </>}
+        </section>
         <p className="muted">Shortfall is the paper hedge at the decision mark minus actual P&amp;L; positive means worse. Hedge completed is a share of the target, not of inventory.</p>
         <Terms ids={['hedge', 'ioc', 'twap', 'shortfall']} />
         <div className="next-action">
           <button type="button" className="primary" onClick={investigate}>Investigate {policyLabel[run.policy]}</button>
           <span className="muted">See which execution events produced this result.</span>
         </div>
+        <ExecutionTimeline runs={comparison.runs} />
       </section>
 
       <section className="panel market-replay" aria-labelledby="timeline-heading">

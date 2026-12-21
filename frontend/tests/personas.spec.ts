@@ -12,7 +12,7 @@ async function screenshot(page: Page, name: string) {
 async function configure(page: Page, fields: { scenario?: string; minutes?: string; direction?: string; inventory: string; target: string; seed?: string }) {
   await page.goto('/');
   if (fields.scenario) await page.getByRole('combobox', { name: 'Scenario', exact: true }).selectOption(fields.scenario);
-  await page.getByLabel('Execution window').selectOption(fields.minutes ?? '5');
+  await page.getByLabel('Simulation duration').selectOption(fields.minutes ?? '5');
   if (fields.direction) await page.getByLabel('Shock direction').selectOption(fields.direction);
   await page.getByLabel('Existing crude inventory (barrels)').fill(fields.inventory);
   await page.getByLabel('Target short futures (CL contracts)').fill(fields.target);
@@ -145,7 +145,7 @@ test('live validation keeps setup editable and a real zero valuation stays neutr
   await page.getByRole('combobox', { name: 'Scenario', exact: true }).selectOption('normal');
   await page.getByLabel('Existing crude inventory (barrels)').fill('2000');
   await page.getByLabel('Target short futures (CL contracts)').fill('1');
-  await page.getByLabel('Execution window').selectOption('5');
+  await page.getByLabel('Simulation duration').selectOption('5');
   await page.getByLabel('Tape seed').fill('26');
   await page.getByRole('button', { name: 'Run comparison' }).click();
   const net = page.getByRole('group', { name: 'Immediate final metrics at deadline' }).getByText('$0.00', { exact: true });

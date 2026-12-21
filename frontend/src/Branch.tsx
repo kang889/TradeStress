@@ -3,8 +3,8 @@ import type { Comparison, FixtureRequest, Run, ScenarioConfig } from './api/sche
 import { fork } from './api/client';
 import { Charts } from './Charts';
 import { Terms, terms } from './Terms';
-import { runContext } from './Workspace';
-import { branchSummary, clock, number, percent, plural, policies, policyLabel, second, signed, tone, waterfall, type Policy, type Replay } from './format';
+import { runContext, SimulationClock } from './Workspace';
+import { branchSummary, clock, money, number, percent, plural, policies, policyLabel, second, signed, stateAt, tone, waterfall, type Policy, type Replay } from './format';
 
 // Input: run, line style | Action: completion bar with exact filled/target CL and percent | Output: element
 function Completion({ run, style }: { run: Run; style: 'original' | 'alternative' }) {
@@ -91,14 +91,16 @@ export function Branch({ comparison, run, replay, config, setReplay, back }: {
   const altLabel = result && `${policyLabel[result.alternative.policy]}${pending ? ' (last run)' : ''}`;
   const originalAfter = result && after(result.original, point.time_ns);
   const alternativeAfter = result && after(result.alternative, point.time_ns);
+  const originalAtTime = result && stateAt(result.original, cursor);
+  const alternativeAtTime = result && stateAt(result.alternative, cursor);
 
   return (
     <>
       <div className="page-intro">
         <div className="section-heading"><h1 tabIndex={-1}>Counterfactual replay</h1>
           <button type="button" onClick={back}>Back to investigation</button></div>
-        <p>Would a different strategy from the {clock(point.time_ns)} decision have changed the outcome?</p>
-        <p className="context">{policyLabel[run.policy]} original · {runContext(comparison, run)}</p>
+        <p>{runContext(comparison)} · {policyLabel[run.policy]} original · Fork at {clock(point.time_ns)} elapsed</p>
+        <SimulationClock run={run} />
       </div>
       <section className="panel fork-control" aria-labelledby="fork-heading">
         <h2 id="fork-heading">Replace the {clock(point.time_ns)} {policyLabel[run.policy]} decision</h2>
@@ -166,12 +168,16 @@ export function Branch({ comparison, run, replay, config, setReplay, back }: {
 
         <section className={pending ? 'panel stale' : 'panel'} aria-labelledby="sync-heading">
           <h2 id="sync-heading">Synchronized replay</h2>
-          <p className="muted">Solid lines are the original and dashed lines the alternative; they overlap until the fork marker at {clock(point.time_ns)}. The cursor shows the selected time, not the final results above.</p>
           <Charts original={result.original} alternative={result.alternative} cursor={cursor} seek={setCursor} forkTime={point.time_ns} />
           <label className="scrubber">Selected time {clock(cursor)}
             <input type="range" min="0" max={run.deadline_ns / second} value={cursor / second}
               onChange={(event) => setCursor(Number(event.target.value) * second)} aria-valuetext={clock(cursor)} />
           </label>
+          {originalAtTime && alternativeAtTime && <dl className="replay-values" aria-label={`Replay values at ${clock(cursor)}`}>
+            <div><dt>WTI reference</dt><dd>{money(originalAtTime.snapshot.mark_ticks)}/bbl</dd></div>
+            <div><dt>Original · {policyLabel[run.policy]}</dt><dd>{originalAtTime.pnl === undefined ? 'P&L N/A' : signed(originalAtTime.pnl)} · {originalAtTime.snapshot.filled_contracts} CL filled</dd></div>
+            <div><dt>Alternative · {altLabel}</dt><dd>{alternativeAtTime.pnl === undefined ? 'P&L N/A' : signed(alternativeAtTime.pnl)} · {alternativeAtTime.snapshot.filled_contracts} CL filled</dd></div>
+          </dl>}
           <details><summary>Replay identity</summary><dl className="hashes">
             <dt>External tape SHA-256</dt><dd>{result.ancestry.tape_digest}</dd>
             <dt>Prefix SHA-256</dt><dd>{result.ancestry.prefix_digest}</dd>

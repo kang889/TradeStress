@@ -104,7 +104,7 @@ test('real engine evidence leads to a same-tape decision fork', async ({ page })
 test('responsive setup permits a generated positive scenario and visible seek feedback', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  await page.getByLabel('Execution window').selectOption('5');
+  await page.getByLabel('Simulation duration').selectOption('5');
   await page.getByLabel('Shock direction').selectOption('up');
   await page.getByLabel('Existing crude inventory (barrels)').fill('120000');
   await page.getByLabel('Target short futures (CL contracts)').fill('100');
@@ -131,7 +131,7 @@ test('configure converts dollar shocks exactly and rejects extra precision', asy
   await shock.fill('1.5');
   await expect(page.getByText('150 ticks of $0.01 per barrel')).toBeVisible();
   await expect(page.getByText(/hypothetical price jump/)).toBeVisible();
-  await page.getByLabel('Execution window').selectOption('5');
+  await page.getByLabel('Simulation duration').selectOption('5');
   const sent = page.waitForRequest('**/api/v1/runs');
   await page.getByRole('button', { name: 'Run comparison' }).click();
   expect((await sent).postDataJSON().shock_size_ticks).toBe(150);

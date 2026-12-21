@@ -61,11 +61,11 @@ export function Setup({ presets, busy, error, initial, onChange, onRun }: Props)
                 </select></label>
                 <small className="field-note" id="scenario-note">{scenarioDescription[scenario]}</small>
               </div>
-              <div className="field"><label>Execution window
-                <select value={config.duration_minutes} aria-describedby="window-note" onChange={(event) => change('duration_minutes', Number(event.target.value) as ScenarioConfig['duration_minutes'])}>
+              <div className="field"><label>Simulation duration
+                <select value={config.duration_minutes} aria-describedby="duration-note" onChange={(event) => change('duration_minutes', Number(event.target.value) as ScenarioConfig['duration_minutes'])}>
                   {presets.durations_minutes.map((minutes) => <option key={minutes} value={minutes}>{minutes} minutes</option>)}
                 </select></label>
-                <small className="field-note" id="window-note">Time allowed to place the hedge, not a holding period.</small>
+                <small className="field-note" id="duration-note">Elapsed simulated time from start to deadline. The model determines when hedge decisions begin.</small>
               </div>
             </div>
             {scenario === 'inventory_shock' && <div className="row">
@@ -102,7 +102,7 @@ export function Setup({ presets, busy, error, initial, onChange, onRun }: Props)
             <button className="primary" type="submit" disabled={busy || shockInvalid}>{busy ? 'Running comparison…' : 'Run comparison'}</button>
             <button type="button" disabled={busy} aria-describedby="example-note" onClick={() => onRun({ fixture: presets.fixture })}>Run example</button>
           </div>
-          <p className="muted" id="example-note">The example is a controlled synthetic test (Golden A) with its own fixed inputs: 10,000 barrels, a 10 CL target and a 5-minute execution window. It ignores the fields above.</p>
+          <p className="muted" id="example-note">Run example uses the fixed Golden A test: 10,000 barrels, a 10 CL target and a 5-minute simulation. Run comparison generates a synthetic market from your inputs.</p>
           {busy && <p role="status" className="muted">Running all three strategies on one seeded market tape.</p>}
         </form>
         <aside className="setup-aside">
