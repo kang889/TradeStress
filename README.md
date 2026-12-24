@@ -6,6 +6,8 @@ TradeStress is a professional WTI crude hedge diagnosis and counterfactual repla
 
 **Development status.** v1.6 adds the source-linked OPEC+ stress preset and compares both alternative policies from one verified checkpoint. The production build and focused browser checks passed locally. v1.6 CI, public release verification, the human pilot and submission are pending. [Progress](PROGRESS.md) · [Local verification](docs/testing.md#v16-focused-verification)
 
+**Approved next refinement (not yet implemented):** Three historically informed presets (existing OPEC+, US oil reserve release, and banking-sector turmoil) plus Custom simulation, with a compact single-choice selector and event/price sources. The existing synthetic engine and checkpoint comparison are unchanged. [Specification](BUILD.md#991-historically-informed-scenario-preset--configure-innovation-impact) · [Verified observations](data/provenance/README.md)
+
 ## Using the workbench
 
 The stage bar keeps the run, selected strategy, contribution and evidence available as you navigate. Replay keeps verified alternatives for the selected original decision, and a different run or checkpoint starts a new comparison.

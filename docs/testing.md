@@ -148,3 +148,17 @@ npm.cmd test -- tests/workflow.spec.ts tests/format.spec.ts tests/accessibility.
 | Public baseline | A fresh Chromium profile on 24 December loaded the documented Render URL, ran Golden A and completed its verified single fork (both API requests returned 200). The public build lacked both v1.6 controls. First-visit v1.6 workflow, idle/cold start and GitHub CI after publication are pending. |
 
 Existing CI still covers native, sanitizer, backend, frontend and Docker gates. The local v1.6 checks reused the compiled engine and the frozen benchmark/experiment evidence. The pilot has an answer key from two actual synthetic runs, with participation and results pending. [Pilot protocol](human-pilot.md#v16-facilitator-answer-key)
+
+## Approved three-preset refinement — pending
+
+The previously reported local v1.6 results apply only to the original OPEC+ and replay implementation. Do not report this new refinement as passed before running the relevant checks.
+
+| Focused check | Required assertion |
+|---|---|
+| Exact mapping | Select each radio and submit real existing config: OPEC+ 7567/up/475; SPR 10782/down/754; banking 7480/down/347; all `inventory_shock`. Verify no new request fields or unintended duration, inventory, target, seed, fee or basis change. |
+| Selector and source evidence | Custom default; all four visible choices; correct name/date, earlier/later daily USD/bbl price, signed change, event and EIA source links; keyboard selection and readable/mobile context before Run. |
+| Draft and run lifecycle | Switch all three presets; Custom clears origin without resetting inputs; changed scenario/start price/direction/magnitude clears it; unrelated edits preserve it; manual matching values do not auto-attach it. Golden A has no historical label. |
+| Completed run | Correct source context in Compare/Investigate/Replay remains bound to the actual successful request; failed/stale responses or draft switches cannot mislabel the earlier result. Existing synthetic disclosure, actual engine accounting and independent branches remain valid. |
+| Readability | Check 1440, 390 and 320 CSS px, keyboard focus/labels, reflow/no horizontal overflow and source links accessible without hover; use existing accessibility helpers. |
+
+Inspect actual existing frontend tests and extend only affected Playwright/helper cases. Run the targeted cases and frontend production build with existing compiled engine/API; record exact commands and results in PROGRESS.md. Do not run unrelated full local suites, rebuild native code, rerun frozen benchmarks, change branch behavior, or replace existing assertions with weaker checks. Existing repository CI/release gates remain unchanged. Check deployed public behavior separately when released. [Implementation spec](../BUILD.md#991-historically-informed-scenario-preset--configure-innovation-impact).

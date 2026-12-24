@@ -61,3 +61,7 @@ Submission checklist (owner, not achieved):
 The public site served the original Golden A and single-alternative replay in a fresh Chromium profile on 24 December. The v1.6 controls are in the verified local build. Public v1.6 verification and presenter rehearsal and recording are pending. [Verification](testing.md#v16-focused-verification)
 
 Local v1.6 screenshots for the submission and as a fallback while hosting is pending. [OPEC+ source context](results/v1_6-opec-preset.png) · [Golden A, all three policies](results/v1_6-all-policy-replay.png)
+
+## Approved three-preset refinement (pending)
+
+Once implemented and verified, replace the single OPEC+ mention in the 10–25 s cue with a brief view of the compact Custom + three historical options. Show one selected event's earlier/later daily prices and source links, not all three in a feature tour. Use the existing Golden A failure and independent alternatives for the rest of the demo; do not imply the Golden A fixture used a historical preset. Keep the 90-second target; replace the OPEC+ screenshot only if a new verified screenshot is useful. Until verified, the documented initial v1.6 OPEC+ cue remains accurate. [Specification](../BUILD.md#991-historically-informed-scenario-preset--configure-innovation-impact) · [Provenance](../data/provenance/README.md)

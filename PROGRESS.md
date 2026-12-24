@@ -233,3 +233,15 @@ Pulled `origin/main` with a fast-forward-only pull. It was already at `fb78534`,
 | OpenAI Security Best Practices (published upstream, installed version unavailable) | Phase 6 used its published React/TypeScript and FastAPI references for a scoped review of rendering, fixed sources, request validation, process/output limits and concurrency. Recorded as a manual review using upstream guidance. |
 
 **Owner-dependent.** The Render baseline passed Golden A and a single verified fork from a fresh browser. Release v1.6 and verify its first visit and cold start after CI, recruit and run the exploratory pilot, rehearse and record the demo, confirm contribution disclosures and submit. Human results and public v1.6 verification remain pending.
+
+## Approved refinement — three historical presets (24 December 2026, SGT)
+
+Owner approved expanding the existing OPEC+ choice to three sourced presets in the same Configure workflow. Baseline main: `9dfb771c17a652221508a845b4ab5b9d12cb3d91`. Documentation scope only in this approval update; the previous local verification remains evidence for the initial OPEC+ and all-policy replay, not for the new cases.
+
+- [ ] Generalize static historical metadata to stable typed IDs with exact EIA inputs for OPEC+ (+$4.75/bbl), US SPR release (−$7.54/bbl), and March 2023 banking turmoil (−$3.47/bbl); no new engine scenario.
+- [ ] Replace single button with four visible mutually exclusive options including Custom; selected source evidence in the context area, responsive and accessible.
+- [ ] Preserve unaffected inputs, clear source identity on Custom or changed mapped fields, capture completed-run ID separately and ensure Golden A is independent.
+- [ ] Run only affected helper/Playwright checks plus frontend production build; check existing API, keyboard and 1,440/390/320 px. Reuse existing engine; no unnecessary full local tests or frozen experiment reruns. Existing CI remains mandatory.
+- [ ] Record actual implementation, focused results and deployment status; update current README/demo claims only after verification.
+
+[Authoritative implementation spec](BUILD.md#991-historically-informed-scenario-preset--configure-innovation-impact) · [Source data](data/provenance/README.md) · [Focused acceptance](docs/testing.md#approved-three-preset-refinement--pending)
