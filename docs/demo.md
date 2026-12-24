@@ -37,3 +37,25 @@ Keep the same Golden A case and 75-second approximate script; do not add a featu
 ## v1.5 clarity cues
 
 Keep the 60–90 s Golden A story. In Compare, show 00:00 start, 02:05 first decision and 05:00 deadline. Point to Immediate's partial fill in the execution timeline and the −$20,000 physical-only reference. In Investigate, connect the $80.0000 weighted arrival reference, $79.9000 actual sale and $78.00 deadline reference to the −$800 execution gap and +$15,200 short futures P&L. In Replay, keep the verified same-tape fork and waterfall as the focus. Use **Reset zoom** to show the full simulation. [Local verification](testing.md#v15-focused-regression)
+
+## v1.6 competition submission plan — approved, pending implementation/recording
+
+Use the existing Golden A known-answer demonstration or a real generated case showing the problem clearly; show the April 2023 OPEC+ historically informed preset briefly as context only if implemented, sourced and verified. Do not label Golden A as historical; the two daily futures observations are not actual intraday prices/depth. Test each screenshot and rehearse the final timing. No values for v1.6 branches may be assumed in advance. [Approved scope](../BUILD.md#99-approved-v16--competition-readiness-and-decision-comparison-p0) · [Devpost demo guidance](https://info.devpost.com/blog/how-to-present-a-successful-hackathon-demo).
+
+| Approx. time | What to show |
+|---|---|
+| 0–10 s | Hook: a correctly sized commodity hedge can still fail to execute under thin liquidity. One sentence on the target users. |
+| 10–25 s | Show the actual partial hedge, e.g. Golden A (8/10 CL, −$4,800 net, 2,000 residual bbl) from a real run; briefly point to the sourced historical-context option if ready. |
+| 25–45 s | Investigate the material attribution, exact supporting order book/fill and worked dollars. |
+| 45–65 s | Rewind to that decision, compare original and both alternatives (if verified); show preserved history/tape, signed P&L, completed CL, residual bbl. Select one branch to show the reconciled waterfall and actual trade-off; worse is valid. |
+| 65–85 s | Frozen 48 cases / 144 outcomes: fully completed 12/48 Immediate, 28/48 TWAP-style, 48/48 Liquidity-aware; Liquidity-aware had lower marked P&L than TWAP-style in 25/48. These are synthetic experiments, not evidence of live performance. State actual pilot counts, outcomes and limits or clearly say pilot pending, and optionally cite real domain feedback only with consent. |
+| 85–90 s | Explain value: diagnose execution failures and compare decisions on the same simulated tape. Explicit experimental/educational limitation. |
+
+Submission checklist (owner, not achieved):
+- [ ] Rehearse and record 60–90s with actual application outputs; capture useful screenshots (not a separate feature tour or analytics page).
+- [ ] Concise Devpost problem → solution → differentiation → measured evidence → limitation. Link repo, [live demo](https://tradestress.onrender.com/), frozen [results](results/README.md), code/verification and actual user evidence when obtained.
+- [ ] From a different device/session, verify live first-time load, real compare and branch, idle/cold launch. If Render Free, spin-up after 15 min idle may take ~1 min ([Render docs](https://render.com/docs/free)). Record actual behavior; if verification is blocked, provide screenshots/video/repo as fallback; no claim of public availability not observed.
+- [ ] Disclose significant pre-existing v1.5 implementation, actual contest-specific contributions (match commit dates), Codex/Kiro AI assistance, datasets and third-party libraries/notices; no first-ever, real-world P&L or win claims. [Official rules](https://global-fintech-2026.devpost.com/rules).
+- [ ] Verify submissions close 26 Dec 2026 23:45 PST / 27 Dec 2026 15:45 SGT and submit early. [Official schedule](https://global-fintech-2026.devpost.com/details/dates).
+
+The latest verified v1.5 [CI run 50815691599](https://github.com/kang889/TradeStress/actions/runs/50815691599) passed all gates; prove v1.6 separately after implementation. Previous scripts above remain historical known-answer references, not completed v1.6 evidence.

@@ -213,3 +213,15 @@ The TypeScript/Vite build and 18 selected Playwright checks passed across the fo
 Used the repo-installed skills listed above. Ponytail guided in-place reuse, UI/UX Pro Max guided labels and reflow, and Vercel React Best Practices guided deriving values from the existing response and keeping chart zoom state on seek. Playwright used the repository runner. Superpowers guided the failing baseline assertion, diagnosis of failed checks and final verification. Source and caller inspection covered this frontend-only change, so the local Graphify index was not rebuilt.
 
 Owner review, v1.5 CI, human pilot and judge rehearsal are pending. The last recorded CI pass is for the [v1.4 baseline](https://github.com/kang889/TradeStress/actions/runs/50500927396).
+
+## Approved v1.6 — competition readiness (24 December 2026, SGT)
+
+Owner approved BUILD.md §9.9, replacing only the single-alternative UI and purely hypothetical preset restrictions for the new scope. v1.5 baseline `59f3b0cb28451063772836c01624b03514a2a66b` [Actions run 50815691599](https://github.com/kang889/TradeStress/actions/runs/50815691599) completed successfully (native Release/sanitizers, ledger/API/replay, React build/browser, Docker health). This supersedes earlier pending v1.5 CI notes; no v1.6 code or testing has occurred. Documentation-only approval update; no implementation skills or tests claimed.
+
+- [ ] Recruit consenting 8–12 likely users immediately; optionally seek finance-domain feedback. User pilot remains pending.
+- [ ] Phase 4 §9.9.1: historically informed OPEC+ April 2023 preset, two source-linked daily futures observations, mapped to existing positive synthetic shock. Preserve manual inputs, no historical-depth or intraday claims.
+- [ ] Phase 4 §9.9.2: `Compare all alternatives` at exact original checkpoint using two independent existing fork calls, verified lineage and original/alternative results, selected detail, error/retry/staleness handling.
+- [ ] Phase 5: focused preset/replay/format/browser/a11y tests, existing CI and actual first-time Render access (including cold start if free); no unrelated local benchmarks or broad redesign. Actual pilot, optional domain review and honest results separately recorded.
+- [ ] Phase 6: present frozen 48-case/144-outcome experiment and its limitations in submission/video; 90s recorded real demo and screenshots; properly disclose pre-existing work, competition contributions and AI assistance. Owner submits before 27 Dec 15:45 SGT, verify official deadline.
+
+See BUILD.md for acceptance criteria and sources; [demo](docs/demo.md), [pilot](docs/human-pilot.md) and [testing](docs/testing.md) for plans. 95/100 is an aspirational independent target with equal weighting assumed, not a measured/official score or probability. No new workflow stage, asset, policy, engine/API/schema change, dependency, AI feature or market-data purchase is authorized.

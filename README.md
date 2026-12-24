@@ -4,7 +4,7 @@ TradeStress is a professional WTI crude hedge diagnosis and counterfactual repla
 
 **Synthetic market — hypothetical execution.** The simulation uses the CL contract's 1,000-barrel multiplier and one-cent tick. Results are marked to the model reference. The physical inventory is already held and stays constant throughout each replay. [CME contract and tick math](https://www.cmegroup.com/education/courses/introduction-to-futures/calculating-futures-contract-profit-or-loss) · [Data assumptions](docs/data-assumptions.md)
 
-**Development status:** v1.5 adds the elapsed simulation clock, recorded strategy timeline, execution price breakdown, physical-only reference and Reset zoom. The frontend build and focused local browser checks passed. Owner review, v1.5 CI, human pilot and submission are pending. [Progress](PROGRESS.md) · [Local verification](docs/testing.md#v15-focused-regression) · [v1.4 baseline CI](https://github.com/kang889/TradeStress/actions/runs/50500927396)
+**Development status:** v1.5 adds the elapsed simulation clock, recorded strategy timeline, execution price breakdown, physical-only reference and Reset zoom. The frontend build, focused local browser checks and [v1.5 CI](https://github.com/kang889/TradeStress/actions/runs/50815691599) passed. v1.6 is approved but pending: one historically informed scenario preset and comparison of both alternative policies from a shared checkpoint, preserving the existing synthetic engine and four-stage workflow. Human pilot and submission are pending. [Approved scope](BUILD.md#99-approved-v16--competition-readiness-and-decision-comparison-p0) · [Progress](PROGRESS.md) · [Local verification](docs/testing.md#v15-focused-regression)
 
 ## Using the workbench
 

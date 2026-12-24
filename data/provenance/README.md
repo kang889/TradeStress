@@ -10,3 +10,14 @@
 | Golden fixture A | One controlled finite book and two accounting anchor marks | Hand-authored unit and integration test |
 
 No EIA daily close is used as an intraday price. Shock direction and magnitude are scenario inputs.
+
+## Approved v1.6 context source record — not yet used at runtime
+
+Verified 24 December 2026 (SGT) during planning:
+
+| Source | Observation | Units / origin |
+|---|---|---|
+| [OPEC 48th JMMC](https://www.opec.org/pr-detail/63-03-apr-2023.html), 3 Apr 2023 | Voluntary production adjustments announced 2 Apr 2023 | Official event statement |
+| [EIA Cushing, OK Crude Oil Future Contract 1 daily series](https://www.eia.gov/dnav/pet/hist/rclc1d.htm) | 31 Mar 2023 = 75.67; 3 Apr 2023 = 80.42 | Historical daily front-month futures USD/bbl |
+
+Derived shock parameter: +4.75 USD/bbl = 475 CL ticks, ~+6.28%; initialization 7,567 ticks; existing `inventory_shock`, up. This is a **historically informed synthetic scenario**, not an actual intraday replay, a causal estimate of announcement impact, historical liquidity or a forecast. No EIA daily path or order records enter the engine. Keep the original source URL, dates, values, units, retrieval date and generated-vs-observed distinction in static preset metadata; check data use/attribution, use only these two facts, not full series redistribution. Do not force simulated end mark to 80.42, infer depth or remove the standard synthetic disclaimer. Implementation and output verification pending per BUILD.md §9.9.1.

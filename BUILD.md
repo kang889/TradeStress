@@ -1,6 +1,6 @@
 # TradeStress — BUILD.md
 
-**Version:** 1.5, locked product scope + agent skills + approved relationship/readability refinement (§9.8) • **Product scope approved:** 18 December 2026 (SGT) • **UI clarity revision:** 21 December 2026 (SGT)
+**Version:** 1.6, locked product scope + agent skills + competition-readiness refinement (§9.9) • **Product scope approved:** 18 December 2026 (SGT) • **v1.5 UI clarity revision:** 21 December 2026 (SGT) • **v1.6 approved:** 24 December 2026 (SGT), implementation pending
 
 **Competition:** [Global FinTech Innovation Challenge 2026](https://global-fintech-2026.devpost.com/)  
 **Target roles:** Grasshopper C++ Software Engineering Intern; ExxonMobil Trading Developer Intern
@@ -89,22 +89,22 @@ The differentiator is the **specific integrated product experience: hedge accoun
 
 | Official rubric [R1, R2] | Evidence to produce |
 |---|---|
-| Creativity & Innovation | an accessible evidence-linked diagnostic and genuine decision fork |
-| Execution & Functionality | passing automated tests, actual matching, accounting and replay |
-| Practical Impact & Relevance | narrow problem, honest user pilot, useful finance interpretation |
-| Presentation & Clarity | short interactive demo with clear numbers and units |
+| Creativity & Innovation | an accessible evidence-linked diagnostic and genuine same-checkpoint comparison of both alternative execution policies (§9.9) |
+| Execution & Functionality | passing automated tests, actual matching, accounting and independently verified replay branches |
+| Practical Impact & Relevance | one sourced historical context preset, measured synthetic experiments, honest exploratory human pilot and useful financial interpretation |
+| Presentation & Clarity | short working demo with clear numbers, units, sources, explicit synthetic limitations and actual validation evidence |
 
-Target Best Overall Project and Best Practical Impact; Best Innovation is possible but not guaranteed. The event displayed 122 registrants and five non-cash awards at research time; actual competing submissions unknown. No valid numerical winning probability. Do not add complexity just to impress judges.
+Target Best Overall Project and applicable innovation/practical-impact awards; none is guaranteed. No official numerical rubric weighting is published. Independent planning assessment at approval: 81.25/100 (8.5 innovation, 9 execution, 7.5 impact, 7.5 clarity, equal weights assumed). A stretch goal of 95/100 means aiming at 9.5/10 for each criterion with credible implementation, human evidence and presentation; roughly 90 is a more realistic aspiration, not a prediction, official score, achieved result or winning probability. The actual competing submissions and judging scores are unknown. Do not add complexity just to impress judges.
 
 ## 2. Locked scope
 
 **P0:**
 - Single simulated WTI Crude Oil Futures contract (CL), existing long physical exposure, sell futures to establish a short hedge. Initial futures position zero. No physical purchase/sale.
 - Duration presets 5, 30, 60, 120 minutes; 60 is demo default (not an industry standard or physical holding period).
-- Three scenario families: normal, inventory shock, liquidity crisis.
+- Three scenario families: normal, inventory shock, liquidity crisis. v1.6 adds one historically informed preset mapped to the existing inventory-shock parameters; it is not a fourth engine scenario or a historical order-book replay (§9.9.1).
 - Exactly three policies: immediate, TWAP-style, liquidity-aware.
 - Original simplified price-time C++20 exchange, finite depth, partial fills, cancellations, deterministic event tape, trace and benchmark.
-- Python financial accounting and FastAPI; React/TypeScript UI; exact clickable diagnosis and one counterfactual fork at a time.
+- Python financial accounting and FastAPI; React/TypeScript UI; exact clickable diagnosis and independently verified single-branch API calls. v1.6 permits comparing both alternative policies from one original checkpoint in the existing Replay view (§9.9.2); no nested branch tree or new endpoint.
 - Reproducible local build, tests, documentation, honest demo.
 
 **Excluded:** live/purchased market data, actual broker/exchange access, real-money trading, prediction/alpha, VWAP/POV, other instruments, multi-month simulation, margin/contract rollover/delivery/logistics, production CME/FIX protocol replication, accounts/authentication, database, leaderboard. Optional AI text only after all P0; it must never generate or modify ledger values. No additional product features without owner approval.
@@ -223,7 +223,7 @@ Decision start t0 = floor(5*duration_seconds/12), shock timestamp floor(duration
 
 ### 4.2 Data provenance
 
-EIA's normal US weekly petroleum release is Wednesday 10:30 AM Eastern with exceptions [R9a]; use linked public context. EIA weekly stocks and daily spot price histories [R9b/c] can display verified contextual observations with source URL, dates, units, retrieval date, and actual/reconstructed status in data/provenance. Do NOT imply those daily closes supply actual intraday prices or full order-book ticks. If no verified observation is available, display source link and documented schedule, not invented numbers. Shock size/direction is hypothetical; no forecast or inference from announcement without data.
+EIA's normal US weekly petroleum release is Wednesday 10:30 AM Eastern with exceptions [R9a]; use linked public context. EIA weekly stocks and daily spot price histories [R9b/c] can display verified contextual observations with source URL, dates, units, retrieval date, and actual/reconstructed status in data/provenance. Do NOT imply those daily closes supply actual intraday prices or full order-book ticks. If no verified observation is available, display source link and documented schedule, not invented numbers. Shock size/direction is hypothetical except that the approved v1.6 preset explicitly uses the difference of two verified daily futures observations as a controlled shock input (§9.9.1). This does not imply a causal estimate, time-calibrated intraday trajectory, forecast, historical liquidity or executable quote.
 
 Detailed historical CME market depth/MBO requires verifying appropriate licenses [R9d]; initial market is synthetic. No paid data, secrets, or licensed redistribution assumed. Every relevant screen/export: **Synthetic market — hypothetical execution**, not live or real historical trades. Future licensed replay is out of scope. 
 
@@ -364,7 +364,7 @@ Not just starting a different run from time zero. Implement a distinct checkpoin
 - Keep exact original prefix and entire original EXTERNAL tape (including future events). Only replace the future user policy. Future book state, prices paid, fills and residual exposure may differ. Never regenerate tape/seed or reset prior fills.
 - Replan changed strategy using remaining R, branch time as the new policy start and original deadline T. Original parent N and common original t0 still drive financial comparison. Remove only obsolete future original policy events; do not remove external events. If no remaining hedge, show branch unavailable rather than over-hedging.
 - No-intervention control must continue original policy/scheduler without resetting it and reproduce original result exactly. Same policy re-init from fork can change schedule, so do not treat that as no-op.
-- Hindsight is explicit: a user selects branch after inspecting original outcome; this is a postmortem hypothetical experiment. Automated decisions cannot use future input. No guarantee real market would behave similarly. P0 supports one alternative branch per selected run, not arbitrarily nested tree.
+- Hindsight is explicit: a user selects branch after inspecting original outcome; this is a postmortem hypothetical experiment. Automated decisions cannot use future input. No guarantee real market would behave similarly. The previously implemented v1.5 view supports one alternative branch at a time. Approved v1.6 (§9.9.2) permits two independent alternative branches from the same selected original checkpoint using the same single-alternative endpoint; neither branch is a descendant of the other. No arbitrary or nested tree.
 
 ### 7.2 Deterministic prefix implementation
 
@@ -376,7 +376,7 @@ Not just starting a different run from time zero. Implement a distinct checkpoin
 
 ### 7.3 User-facing comparison
 
-From diagnosis, offer “Rewind & test another strategy” at relevant evidence. Show preserved time, market, seed, already-filled and remaining contracts/deadline. Choose either of the other two policies. On run, show original and alternative synchronized with common origin and branch timestamp; prior lines overlap exactly. Compare both outcomes and explain differences in actual fills and financial components. No predetermined better strategy. A branch that improves P&L but leaves more exposure is a trade-off, not an automatic recommendation.
+From diagnosis, offer “Rewind & test another strategy” at relevant evidence. Show preserved time, market, seed, already-filled and remaining contracts/deadline. Choose either of the other two policies. On run, show original and alternative synchronized with common origin and branch timestamp; prior lines overlap exactly. Compare both outcomes and explain differences in actual fills and financial components. No predetermined better strategy. A branch that improves P&L but leaves more exposure is a trade-off, not an automatic recommendation. In v1.6, allow a user to request both alternatives from this exact boundary, inspect their aligned financial outcomes beside the unchanged original, and select just one alternative for the existing detailed evidence/waterfall and charts (§9.9.2).
 
 ## 8. Data interchange, API and safeguards
 
@@ -537,9 +537,9 @@ Use §0 skills automatically: UI/UX Pro Max for visual hierarchy, accessibility 
 
 ### 9.8 Approved v1.5 — make the relationships readable (P0)
 
-**Status: implemented and verified locally.** Owner review and CI for v1.5 are pending. [Local verification](docs/testing.md#v15-focused-regression) · [v1.4 baseline CI](https://github.com/kang889/TradeStress/actions/runs/50500927396).
+**Status: implemented and verified locally and in CI.** v1.5 commit `59f3b0cb28451063772836c01624b03514a2a66b` passed [GitHub Actions 50815691599](https://github.com/kang889/TradeStress/actions/runs/50815691599) on 21 December 2026. [Local verification](docs/testing.md#v15-focused-regression). Human pilot and recorded submission remain pending; §9.9 is the next approved work.
 
-The 21 December owner-led walkthrough of Golden A and a generated liquidity crisis exposed five comprehension/discoverability problems despite the previous visual improvements. This is qualitative feedback from one owner, not controlled pilot results. Goal: a professional, readable judge/recruiter/trader-facing tool, NOT a beginner mode, course, tutorial or a new model. This is the latest presentation contract; retain §§9.1–9.7 except where the specific labels/layouts below supersede them. Use one interface, same four stages, actual API/native engine, existing React/TypeScript/CSS and Lightweight Charts 5.0.8. No engine, ledger, policy, schema/API or dependency change. Keep work tightly scoped, no broad redesign, extra simulated persona battery or large screenshot collection.
+The 21 December owner-led walkthrough of Golden A and a generated liquidity crisis exposed five comprehension/discoverability problems despite the previous visual improvements. This is qualitative feedback from one owner, not controlled pilot results. Goal: a professional, readable judge/recruiter/trader-facing tool, NOT a beginner mode, course, tutorial or a new model. This is the v1.5 presentation contract; retain §§9.1–9.8 except where the approved v1.6 additions in §9.9 supersede prior single-branch/context-only restrictions. Use one interface, same four stages, actual API/native engine, existing React/TypeScript/CSS and Lightweight Charts 5.0.8. No engine, ledger, policy, schema/API or dependency change. Keep work tightly scoped, no broad redesign, extra simulated persona battery or large screenshot collection.
 
 #### 9.8.1 Time context and explicit scenario
 
@@ -570,6 +570,58 @@ The 21 December owner-led walkthrough of Golden A and a generated liquidity cris
 - Inspect Setup.tsx, Workspace.tsx, Diagnosis.tsx, Branch.tsx, Charts.tsx, OrderBook.tsx, format.ts, style.css and existing tests; reuse helpers/components, only edit files necessary. Use §0 relevant installed skills (Ponytail, UI/UX Pro Max, React best practices, Playwright, systematic debugging and verification; Graphify local if useful/available, no server setup required). No new packages.
 - Extend existing targeted Playwright and pure-format/helper tests. Real Golden A and one generated case above; verify elapsed phase, timeline event/quantity aggregation (incl. no bid/partial fill), exact weighted prices/no-fill N/A, no-hedge baseline, all six monetary contributions, branch semantics and Reset zoom/seek. Existing 26+ browser tests and npm build must pass; keep assertions, adjust label locators only as required. Check 1440/390/320 and Linux Chromium where feasible, keyboard/axe/overflow. Do not alter engine/ledger or weaken tests. Full native/Python/Docker release gates continue in existing CI; no redundant local rebuild/benchmark/sanitizer cycle for a frontend-only change if existing engine/API usable. If source changes outside frontend are proposed, ask owner first.
 - Capture **at most four useful new images total, only if needed**, not duplicate screenshot suites; concise real observations and results in PROGRESS.md / testing.md / audit.md / usability.md as applicable. Update README/demo only to reflect real completed changes. Owner-led human pilot remains optional/pending; no synthetic scores, claimed winning odds or unverified outcomes. Stop when the focused gates are satisfied; no unnecessary iterations. Do not confuse successful local tests with CI pass; record actual status after owner pushes.
+
+### 9.9 Approved v1.6 — competition readiness and decision comparison (P0)
+
+**Status: owner approved 24 December 2026 (SGT); implementation, pilot, demo and release verification pending.** Baseline: v1.5 `59f3b0cb28451063772836c01624b03514a2a66b`, [green CI](https://github.com/kang889/TradeStress/actions/runs/50815691599). Scope is two focused product changes plus three submission improvements. No new navigation, engine scenario family, policy, model, AI, prediction, asset, dependency, authentication or trading connectivity. Preserve all v1.5 readability, native matching, financial formulas, event ordering, validation, tape and prefix integrity, and existing tests. Only change earlier restrictions where explicitly scoped here.
+
+#### 9.9.1 Historically informed scenario preset — Configure (Innovation, Impact)
+
+Add one optional, compact preset **OPEC+ production cuts — 2 April 2023** beside the existing scenario controls. Show the source event and both observed prices next to their dates and units:
+
+| Verified input | Value |
+|---|---|
+| Event | OPEC+ members announced voluntary production adjustments on 2 April 2023, documented in the OPEC committee's 3 April statement [R46a] |
+| WTI front-month futures, 31 March 2023 | USD 75.67/bbl (7,567 ticks) |
+| WTI front-month futures, 3 April 2023 | USD 80.42/bbl (8,042 ticks) |
+| Difference between observed daily points | +USD 4.75/bbl (475 ticks; about +6.28%) [R46b] |
+
+Use the existing `inventory_shock` family as a simulation proxy for a positive supply-announcement stress, `initial_price_ticks: 7567`, `shock_direction: up`, `shock_size_ticks: 475`. Keep selected valid duration, seed, inventory, target, fee and basis inputs unless the user changes them. Do not silently alter the schedule, generator, scenario enum, schema or matching. The historical observations are front-month futures, not spot; dates are daily observations, not a measured intraday jump or attribution of the full price change to OPEC. The simulator starts at the observed earlier price, applies the simple change at the existing simulated shock time, and adds its normal synthetic quote flow/noise; the realized simulated decision/final marks need not equal the observed values. No historical depth, actual order records, calibrated volatility, spot basis dynamics or forecast.
+
+- Show a compact label **Historically informed simulation** with two source links (announcement + price table), dates, USD/bbl values and a short separation of observed fact from modeled execution. The existing global **Synthetic market — hypothetical execution** disclosure remains on every stage/export. Source metadata is local/static, verified and recorded in [provenance](data/provenance/README.md); no runtime internet dependency, data API credentials, external page scraping or paid/licensed order-book data. Check use rights; do not redistribute any full series.
+- Use shared React state and the existing typed config; preset metadata is frontend display context, not a new API field or engine mode. Carry a compact source/context link into Compare/Investigate/Replay only for the preset run. If the user alters scenario/initial price/direction/magnitude, remove the active preset-origin label (or explicitly mark that the source-inspired input was modified); never imply edited parameters match the observations. Keep the Golden A fixture and all manual scenarios unchanged. Keep observed historical prices visually separate from synthetic timeline values. Source facts must be available without relying on color or hover.
+- Reference [R46a–b], [R9d], [R43–45]. Do not present this as real historical replay or evidence of realized trading performance; it only grounds the hypothetical shock parameters in observed market data.
+
+#### 9.9.2 Same-checkpoint all-policy decision comparison — Replay (Innovation, Execution)
+
+Extend the existing Replay view with one discoverable **Compare all alternatives** action; retain the working single-alternative run flow and detailed evidence. At the selected original run's eligible pre-decision checkpoint, compare the unchanged original with each of the other two policies independently continuing the same prior fills, time, remaining target, book, external tape and deadline. Both alternatives originate at the same root checkpoint, never from each other. Use existing `backend/app/branch.py` and existing single-alternative API; no endpoint/schema/engine/financial change. The original is the observed original scheduler/outcome, not a reinitialized same-policy fork.
+
+- Issue two bounded sequential fork requests (or reuse a verified result for the exact original+checkpoint+alternative); respect native concurrency cap and API timeouts. Before accepting each alternative validate its returned original run identity, tape digest, original result digest, checkpoint ID/time, prefix digest, preserved prior fills and deadline against the selected comparison/checkpoint; rely on existing server verification of books/marks and exact signed attribution. Store results by original result digest, tape/prefix and checkpoint identity, plus alternative policy. Discard stale in-flight results if selection/config changes; reset or clearly invalidate the comparison when lineage changes. Never fall back to a fresh-from-start comparison.
+- Place one compact aligned table/row-group above the existing detailed branch charts, using three identically labeled policy rows and comparable units: net marked P&L (USD), completed/target CL (and %), and remaining physical exposure (bbl). Identify original and alternatives and show the checkpoint/time and verified common history. No fake row while pending; label loading, unavailable, stale and failed states separately, offer targeted retry, and never imply all alternatives were verified when one failed. Preserve no-remaining-hedge behavior and show valid worse, tied, zero or mixed outcomes.
+- Select an alternative row to reuse the existing pairwise detail: original vs selected alternative completion bars, signed attribution waterfall, synchronized timeline, actual fill/book/evidence and reconciliation. Show one selected branch detail at a time for readability. Add a short factual trade-off sentence only when supported by actual deltas: higher P&L is not automatically preferable to lower residual exposure. No invented score, universal winner, suggested live trade, calibrated impact or unsupported causal claim.
+- Benchmark design against Tradefloor's independent checkpoint forks [R16/R47], TT post-trade TCA [R30] and execution risk/cost trade-offs [R15/R48]. This is a scoped comparison workflow, not an implementation of another engine or a mathematical optimizer.
+
+#### 9.9.3 Practical impact and evidence (owner-led, highest submission priority)
+
+Recruit 8–12 consenting actual/likely users (finance learners, junior trading/development users; try to include at least one person familiar with markets); separately seek one short domain review from a finance educator or trading practitioner if feasible. Use [human-pilot protocol](docs/human-pilot.md), [R21b/R35/R49]. Compare a result-only baseline (comparison summary plus the same underlying raw records available separately) against the evidence-linked workflow using equivalent distinct unseen cases, counterbalanced case/interface order. Do not build another website mode. Four predeclared non-leading tasks: interpret intended/actual hedge and residual quantity; explain main supported cause/P&L; locate relevant recorded event/book evidence; compare a counterfactual with original including preserved vs changed variables and financial trade-off. Measure independent correctness by task (target 80%, not achieved result), time, help/errors and actual feedback. Predefine correct answers using real runs and score consistently. If matched baseline is infeasible, collect a single-condition exploratory pilot without claiming improvement; report actual participant counts, denominator, missing data, prior experience and limitations. No fabricated or agent roleplay participants, no claim of statistical significance or live trading productivity. A small pilot is qualitative/exploratory, not population-level proof.
+
+Use the existing frozen [48-case / 144-policy-outcome experiment](docs/results/README.md) in the Devpost submission and video. Show fully completed hedges: Immediate 12/48, TWAP-style 28/48, Liquidity-aware 48/48 (complements of recorded incomplete counts). Liquidity-aware had lower marked P&L than TWAP-style in 25/48 cases and lower than Immediate in 22/48. Point out completion is not synonymous with profit. This is controlled synthetic evidence only, with fixed configurations and all outcomes retained. Link the CSV/methodology; label baseline version/hardware and local metrics. No rerunning unchanged benchmarks merely for this revision, no live performance, forecasting or statistically generalizable claim. NIST experimental-design reference [R50]. Add evidence to submission/video, **not a separate analytics page**.
+
+#### 9.9.4 Presentation and submission (Clarity, Execution)
+
+Keep Configure → Compare → Investigate → Replay. No extra navigation/new UI mode. Professional financial vocabulary, concise information first, source/calculations/records disclosed on demand, direct labels (USD, CL, bbl, elapsed time), no color-only signal, maintain normal-zoom mobile and desktop readability, keyboard access and no page overflow (Nielsen Norman [R32], Datawrapper [R44], WCAG [R33/R45]). Use existing React/TypeScript/CSS and installed chart library. No broad restyling.
+
+Record a working approximately 90-second judge demo, not a feature tour [R39]. Follow [docs/demo.md](docs/demo.md): 0–10 s problem (hedge can fail despite correct sizing), 10–25 s actual stressed scenario/partial execution, 25–45 s evidence diagnosis, 45–65 s same-checkpoint alternatives and trade-off, 65–85 s measured experiment and real pilot evidence or transparent pending status, 85–90 s value and limitation. Use Golden A when it best demonstrates failure; distinguish historically informed preset from a controlled test fixture; show only actual generated outputs. An unfavorable counterfactual is valid. Rehearse and time; publish clear screenshots, short project explanation, repository and verified live URL. Distinguish pre-existing work and competition-specific changes, significant Codex/Kiro AI assistance and third-party sources/licenses, and note limitations per [R1/R2]. No unsupported first-ever, adoption, profit, or win claims.
+
+Verify deployed URL as a first-time visitor on a separate device/session, including idle/cold start, comparison and branch. If on Render Free, allow about a minute for wake after 15 minutes idle [R51]; don't claim this plan is active without checking. Cloud security verification may prevent automated external access; use owner/manual first-time verification and include video/screenshots/repo as fallbacks. No paid upgrade/new account or automatic keep-alive without approval.
+
+#### 9.9.5 Focused acceptance gates and schedule
+
+- Relevant skill/source preflight per §0; inspect actual v1.5 source, retain existing components and tests. Document file/skill/workflow decisions in PROGRESS.md. Reuse existing engine and API; no unnecessary local native rebuild/benchmark when unchanged and a verified existing engine is usable. Normal full CI remains mandatory.
+- Preset: assert the exact 7,567/475/up config is submitted, current user parameters retained, source labels/links visible, observed-vs-synthetic provenance and edited-preset invalidation correct; actual engine output, deterministic tape and accounting unchanged; manual/Golden A paths still work.
+- Compare alternatives: real API on an eligible later checkpoint with prior fills (or recorded suitable fixture; do not fabricate), both independent branches carry matching lineage, each delta reconciles; original and both independently computed values match API; no double-counting, no-op, chaining or restart. Test selection detail, valid worse/tie/no-fill as available, one failed response/retry, rapid change invalidating stale responses and no remaining quantity; use supplied values only in pure helper tests.
+- Focused React production build, affected Playwright workflow/helper/accessibility checks, existing CI (native/sanitizers, backend, frontend and Docker). Check 1,440/390/320 CSS px, keyboard/axe/reflow, direct labels and disclosure. At most four new representative screenshots if needed. Verify actual deployment and update README/progress/audit/demo only with real evidence; document gaps, no false pass.
+- Start recruitment immediately; estimates: historical preset 2–3h, decision comparison 3–5h, focused tests/deployment 1–2h, owner pilot/analysis 2–3h, video/Devpost 2–3h. Approved target deadline 27 December 2026, 15:45 SGT (26 Dec 23:45 PST) [R2]; recheck official schedule. Avoid scope creep; finish and submit working validated scope early rather than sacrifice clarity or correctness for speculative enhancements. Human pilot/contribution disclosures/rehearsal/submission remain owner-dependent.
 
 ## 10. Validation gates, experiments and test matrix
 
@@ -622,7 +674,7 @@ Historical v1.4 comparison used v1.3 commit `639313be2982d583823996a545b02bb953c
 | 5 | release benchmarks/user testing | raw honest evidence, fixes |
 | 6 | docs/demo/submission | rubric claims audited, licenses/disclosures included |
 
-**Revision execution order (v1.5, current):** Baseline `a53ba71706faa50fb668e97736623e3b8c8d19b9` passed [CI](https://github.com/kang889/TradeStress/actions/runs/50500927396). Implement §9.8 only: targeted Phase 4 changes, Phase 5 focused regression checks, Phase 6 concise status/demo update. Preserve §9.6–9.7 and core gates. Do not restart Phases 0–3 or regenerate data, perform extensive additional screenshot suites or rewrite unrelated docs. Do not change financial formulas or engine/API. Human pilot and submission remain owner-dependent. Recheck official competition schedule [R2].
+**Revision execution order (v1.6, current):** v1.5 `59f3b0cb28451063772836c01624b03514a2a66b` passed [CI](https://github.com/kang889/TradeStress/actions/runs/50815691599). Implement §9.9.1 then §9.9.2 as focused Phase 4 changes, Phase 5 focused regression/release/pilot work, Phase 6 actual evidence/demo/submission. Recruit pilot participants immediately in parallel with implementation. Preserve §§9.6–9.8 and core gates. No restart Phases 0–3, no regeneration of frozen experiments, no financial formula or engine/API/schema changes, no unrelated screenshot suites. Human participation, deployment confirmation, rehearsal and submission remain owner-dependent. Recheck deadline [R2].
 
 Expected local command contract, to be implemented and verified:
 ~~~bash
@@ -639,7 +691,7 @@ The first prototype is present; commands and previous results are recorded in PR
 ## 12. Presentation, portfolio, submission
 
 ### 60–90 sec judge demo — clarity-first
-Follow the planned script in [docs/demo.md](docs/demo.md). The first 10 seconds identify the physical oil exposure and why execution matters. Configure or use a clearly labeled controlled fixture; show the actual final result and contract completion before charts. Investigate the most material evidence-linked contribution, click the exact pre-decision event/book, then rewind and test another policy. Show the actual net/exposure trade-off, aligned completion bars AND reconciled signed attribution waterfall explaining why outcomes changed before detailed synchronized charts, and verified same-market/history status. An alternative being worse is a valid demonstration; do not cherry-pick or manufacture a favorable result. Finish with real benchmark/test evidence and disclose synthetic market and human pilot status. Re-record screenshots and demo only after the redesign passes its gates. No guaranteed win claims.
+Follow the planned script in [docs/demo.md](docs/demo.md). The first 10 seconds identify the physical oil exposure and why execution matters. Configure or use a clearly labeled controlled fixture; show the actual final result and contract completion before charts. Investigate the most material evidence-linked contribution, click the exact pre-decision event/book, then rewind and test another policy. Show the actual net/exposure trade-off, aligned completion bars AND reconciled signed attribution waterfall explaining why outcomes changed before detailed synchronized charts, and verified same-market/history status. An alternative being worse is a valid demonstration; do not cherry-pick or manufacture a favorable result. Finish with real benchmark/test evidence and disclose synthetic market and human pilot status. For v1.6 follow §9.9.4 and the updated 90-second plan in docs/demo.md, showing actual source-backed context and verified comparison only if implemented. Re-record screenshots and demo only after the redesign passes its gates. No guaranteed win claims.
 
 ### Career alignment
 - **Grasshopper** historical C++ intern listing explicitly covers exchange simulator, system performance and testing [R27]. Deliver original C++ engine, deterministic replay/branch, measured benchmarks, tests and code you can explain.
@@ -726,6 +778,14 @@ These are references, not permission to copy implementation. Verify license, ver
 - [R44] [Datawrapper annotations](https://www.datawrapper.de/blog/annotations-in-bar-charts), [text in data visualization](https://www.datawrapper.de/blog/text-in-data-visualizations) — event annotations/readable data, not a dependency.
 - [R45] [W3C WCAG 2.2 Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) — resize/reflow; existing R30 TT TCA, R37 NN/g tables, R32 GOV.UK details and R42 Lightweight Charts 5.0 API remain references. These sources inform design decisions, not proof of achieved usability or winning odds.
 
+**v1.6 competition refinement**
+- [R46a] [OPEC, 48th Joint Ministerial Monitoring Committee (3 April 2023)](https://www.opec.org/pr-detail/63-03-apr-2023.html) — confirms 2 April announcement. [R46b] [EIA daily Cushing, OK crude oil futures contract 1](https://www.eia.gov/dnav/pet/hist/rclc1d.htm) — 31 March $75.67 and 3 April $80.42/bbl. Historical daily observations only; simulated stress input, not historical intraday reconstruction or causation.
+- [R47] [Tradefloor forks and counterfactuals](https://docs.tradefloor.dev/api-counterfactual.html) — independent continuations from a common checkpoint. Existing R16/R30 remain design references, not third-party implementation dependency.
+- [R48] [Almgren & Chriss, Optimal execution of portfolio transactions](https://www.risk.net/journal-risk/2161150/optimal-execution-portfolio-transactions) — motivates risk/cost interpretation; does not validate our synthetic strategy or prove optimality.
+- [R49] [NN/g usability 101](https://www.nngroup.com/articles/usability-101-introduction-to-usability/) and [GOV.UK moderated usability testing](https://www.gov.uk/service-manual/user-research/using-moderated-usability-testing) — non-leading tasks and exploratory user evidence. Small pilot is not a precise quantitative study.
+- [R50] [NIST Engineering Statistics Handbook, experimental design](https://itl.nist.gov/div898/handbook/pri/section1/pri11.htm) — systematic factor selection and recording outcomes.
+- [R51] [Render free service idle/cold-start documentation](https://render.com/docs/free) — conditional deployment consideration. [R39] Devpost demo guidance, [R32/R44/R33/R45] UX and accessibility guidance remain applicable.
+
 ## 14. Definition of done
 
 - [ ] Relevant agent skill workflows in §0 applied or transparently documented as unavailable with verified fallback; actual tests and evidence recorded in PROGRESS.md.
@@ -739,5 +799,6 @@ These are references, not permission to copy implementation. Verify license, ver
 - [ ] Actual benchmarks, documented methodology; user test results or explicitly marked not yet performed.
 - [ ] Reproducible build/CI, project sources, original work/AI disclosures and licenses.
 - [ ] Competition presentation distinguishes test case, simulation output and real evidence; no unsupported winning claims.
+- [ ] v1.6 historical-context preset verified (§9.9.1), independent same-checkpoint comparison of both alternatives verified (§9.9.2), focused regression and deployment evidence recorded; pilot, experimental evidence and timed demo honestly reported (§9.9.3–5).
 
 **Owner clarification rule:** Ordinary implementation details may be selected and documented within this contract. If missing information affects agreed scope, financial formulas, experimental fairness, licensing, credentials/spending, or user intent, stop and ask the owner rather than guessing. Do not change acceptance criteria to conceal failure. Build the smallest complete evidence-linked counterfactual hedge diagnosis workflow first.

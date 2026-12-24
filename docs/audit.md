@@ -85,3 +85,7 @@ Baseline CI [50487537811](https://github.com/kang889/TradeStress/actions/runs/50
 ## v1.5 focused readability — local verification
 
 The v1.5 working tree passed the production frontend build and focused checks against the real API and engine. Trace aggregation, signed P&L, unhedged reference, fork identity and responsive chart controls were verified locally. Owner review and v1.5 CI are pending. [Verification results](testing.md#v15-focused-regression) · [v1.4 baseline CI](https://github.com/kang889/TradeStress/actions/runs/50500927396)
+
+## v1.6 competition refinement — acceptance audit pending
+
+Verified baseline: v1.5 main commit `59f3b0cb28451063772836c01624b03514a2a66b` [CI 50815691599](https://github.com/kang889/TradeStress/actions/runs/50815691599) passed Native Release/sanitizers, ledger/API/replay, React/browser and Docker smoke. This supersedes earlier pending v1.5 CI status. The owner approved §9.9 on 24 December 2026. **This is a plan, not v1.6 acceptance evidence.** Check actual preset source mapping/provenance and modified-input handling; independently verified two-arm common-checkpoint comparison, errors and stale lineage, selected detail and exact financial reconciliation; responsive/keyboard/axe/CI/deployed first-visit access; actual human pilot or explicit pending status; actual demo and accurate contribution/AI/third-party disclosures. Keep frozen experimental data, report only genuine tests and findings. See [testing plan](testing.md#v15-ci-confirmation-and-v16-focused-regression-plan), [pilot](human-pilot.md), [demo](demo.md).

@@ -30,3 +30,9 @@ The prefix hash covers snapshots, prior strategy evidence, actual fills and expi
 ## Boundaries
 
 C++ exclusively determines market events, fills and stock of orders. Python values inventory and futures from those actual fills. React uses those values and formats display units. The HTTP request cap is 16 KiB, the trusted native request cap is 4 MiB, and output is capped at 24 MiB. The API starts the fixed native binary without a shell, limits simultaneous native executions to two per server process and uses a 15-second subprocess timeout. Input validation, stale checkpoints and availability failures return structured errors. The production frontend and API share an origin.
+
+## v1.6 approved extension — frontend only, pending
+
+[BUILD.md §9.9](../BUILD.md#99-approved-v16--competition-readiness-and-decision-comparison-p0) keeps all existing boundaries and schema. Historically informed preset metadata lives as static UI context, mapping two sourced daily futures observations onto existing valid config fields; engine sees only a normal synthetic positive shock. Do not add an engine/API scenario or market-data service.
+
+Replay adds a compact comparison of both alternatives at one selected original checkpoint. Each uses the existing single-alternative branch endpoint independently, with the original run and prefix identity intact. Bound requests sequentially/reuse exact verified outputs, handle stale/error/partial status, and maintain original + both verified alternatives keyed by checkpoint lineage. Selecting an alternative reuses the existing pairwise chart, signed delta waterfall and evidence. No nested forks, new engine/schema/policy, reinitialization of original, new navigation or automatic financial recommendation. Existing server correctness and cap/timeout checks remain authoritative; client never calculates financial outcomes.
