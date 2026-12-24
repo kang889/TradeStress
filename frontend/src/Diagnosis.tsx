@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import type { Checkpoint, Comparison, Contribution, Decision, Run } from './api/schema';
 import { OrderBook } from './OrderBook';
 import { Terms, terms } from './Terms';
@@ -17,9 +17,9 @@ const formula = {
   basis_pnl: 'inventory barrels × (deadline basis − starting basis)',
 };
 
-export function Diagnosis({ comparison, run, focus, setFocus, rewind, showTimeline }: {
+export function Diagnosis({ comparison, run, focus, setFocus, rewind, showTimeline, sourceContext }: {
   comparison: Comparison; run: Run; focus: Focus; setFocus: (change: Partial<Focus>) => void;
-  rewind: (point: Checkpoint) => void; showTimeline: () => void;
+  rewind: (point: Checkpoint) => void; showTimeline: () => void; sourceContext?: ReactNode;
 }) {
   const evidence = useMemo(() => new Map<string, TraceRecord>(
     [...run.events, ...run.decisions, ...run.fills].map((record) => [record.event_id, record]),
@@ -56,6 +56,7 @@ export function Diagnosis({ comparison, run, focus, setFocus, rewind, showTimeli
         <h1 tabIndex={-1}>Investigate the result</h1>
         <p><strong>{policyLabel[run.policy]}</strong> ended at <strong className={tone(run.net_pnl_cents)}>{signed(run.net_pnl_cents)}</strong> net marked P&amp;L at the {clock(run.deadline_ns)} deadline, with {run.filled_contracts} of {run.intended_contracts} CL filled.</p>
         <p className="context">{runContext(comparison)} · Elapsed {clock(0)}–{clock(run.deadline_ns)} · First decision {clock(run.decision_time_ns)} · Trading period {clock(run.deadline_ns - run.decision_time_ns)}</p>
+        {sourceContext}
       </div>
       <div className="diagnosis-grid">
         <section className="panel contributions" aria-labelledby="attribution-heading">

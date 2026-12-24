@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import type { Fill, Run } from '../src/api/schema';
-import { executionPrices, unhedgedPnl, waterfall } from '../src/format';
+import type { BranchResult, Checkpoint, Fill, Run } from '../src/api/schema';
+import { executionPrices, matchesCheckpoint, unhedgedPnl, waterfall } from '../src/format';
 
 test('execution prices weight arrival by CL and display the ledger selling average to four decimals', () => {
   const fills = [{ fill_qty: 1, arrival_mark_ticks: 8000 }, { fill_qty: 3, arrival_mark_ticks: 8011 }] as Fill[];
@@ -14,6 +14,40 @@ test('unhedged reference is unavailable when markets or physical outcomes disagr
   expect(unhedgedPnl(comparison)).toBe(0);
   for (const change of [{ physical_pnl_cents: 1 }, { initial_mark_ticks: 81 }, { terminal_mark_ticks: 81 }, { decision_time_ns: 0 }, { deadline_ns: 3 }]) {
     expect(unhedgedPnl({ ...comparison, runs: [reference, { ...reference, ...change }] })).toBeUndefined();
+  }
+});
+
+test('checkpoint verification rejects a mismatch in any required identity or prior fill', () => {
+  const prior = { time_ns: 1, fill_qty: 3, fill_price_ticks: 8000 } as Fill;
+  const point: Checkpoint = {
+    checkpoint_id: 'checkpoint-1', decision_id: 'decision-1', time_ns: 2,
+    prior_filled_contracts: 3, remaining_contracts: 7, prefix_digest: 'prefix',
+  };
+  const original = {
+    run_id: 'twap', policy: 'twap', result_digest: 'original', deadline_ns: 3, fills: [prior],
+  } as Run;
+  const result = {
+    original,
+    alternative: { ...original, policy: 'immediate', fills: [prior, { ...prior, time_ns: point.time_ns }] },
+    market_tape: { tape_digest: 'tape' },
+    ancestry: {
+      original_result_digest: original.result_digest, tape_digest: 'tape', checkpoint_id: point.checkpoint_id,
+      time_ns: point.time_ns, prefix_digest: point.prefix_digest, prior_filled_contracts: point.prior_filled_contracts,
+      alternate_policy: 'immediate',
+    },
+  } as BranchResult;
+  expect(matchesCheckpoint(result, original, point, 'tape', 'immediate')).toBe(true);
+  for (const [field, value] of Object.entries(result.ancestry)) {
+    const changed = { ...result, ancestry: { ...result.ancestry, [field]: typeof value === 'number' ? value + 1 : `${value}-stale` } };
+    expect(matchesCheckpoint(changed, original, point, 'tape', 'immediate'), field).toBe(false);
+  }
+  const wrongOriginal = { ...result, original: { ...original, run_id: 'other' } };
+  const wrongTape = { ...result, market_tape: { ...result.market_tape, tape_digest: 'other' } };
+  expect(matchesCheckpoint(wrongOriginal, original, point, 'tape', 'immediate')).toBe(false);
+  expect(matchesCheckpoint(wrongTape, original, point, 'tape', 'immediate')).toBe(false);
+  for (const mismatch of [{ deadline_ns: 4 }, { fills: [] }, { fills: [{ ...prior, fill_price_ticks: 8001 }] }]) {
+    const changed = { ...result, alternative: { ...result.alternative, ...mismatch } };
+    expect(matchesCheckpoint(changed, original, point, 'tape', 'immediate')).toBe(false);
   }
 });
 

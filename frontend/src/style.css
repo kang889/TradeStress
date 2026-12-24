@@ -67,6 +67,8 @@ details { margin-block: .7rem; font-size: .9rem }
 summary { cursor: pointer; font-weight: 650; color: #295065 }
 .advanced { padding: .7rem 0; border-block: 1px solid var(--border); margin-bottom: 1.15rem }
 .advanced fieldset { margin: .65rem 0 .1rem }
+.historical-context { margin-top: .75rem; font-size: .88rem }
+.historical-context .context { margin-top: .3rem; color: var(--soft) }
 .actions { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center }
 .instrument-title { display: flex; gap: .75rem; align-items: center }
 .instrument-title p { margin: .12rem 0 0; color: var(--soft); font-size: .83rem }
@@ -147,6 +149,8 @@ code { font-family: ui-monospace, monospace; font-size: .78rem; color: var(--sof
 .branch-table td, .branch-table th { white-space: nowrap }
 .branch-table .changed th, .branch-table .changed td { font-weight: 650 }
 .branch-table .total th, .branch-table .total td { border-top: 2px solid #b9c9d1; font-weight: 700 }
+.all-policies-table th small { display: block; color: var(--soft) }
+.all-policies-table .text-button { min-height: 24px }
 main > .panel + .panel { margin-top: 1.15rem }
 .scroll-table { overflow: auto; margin-top: .65rem }
 .selected { background: #ebf7f3 }

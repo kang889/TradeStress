@@ -1,6 +1,6 @@
 # TradeStress — BUILD.md
 
-**Version:** 1.6, locked product scope + agent skills + competition-readiness refinement (§9.9) • **Product scope approved:** 18 December 2026 (SGT) • **v1.5 UI clarity revision:** 21 December 2026 (SGT) • **v1.6 approved:** 24 December 2026 (SGT), implementation pending
+**Version:** 1.6, locked product scope + agent skills + competition-readiness refinement (§9.9) • **Product scope approved:** 18 December 2026 (SGT) • **v1.5 UI clarity revision:** 21 December 2026 (SGT) • **v1.6 approved:** 24 December 2026 (SGT)
 
 **Competition:** [Global FinTech Innovation Challenge 2026](https://global-fintech-2026.devpost.com/)  
 **Target roles:** Grasshopper C++ Software Engineering Intern; ExxonMobil Trading Developer Intern
@@ -573,7 +573,7 @@ The 21 December owner-led walkthrough of Golden A and a generated liquidity cris
 
 ### 9.9 Approved v1.6 — competition readiness and decision comparison (P0)
 
-**Status: owner approved 24 December 2026 (SGT); implementation, pilot, demo and release verification pending.** Baseline: v1.5 `59f3b0cb28451063772836c01624b03514a2a66b`, [green CI](https://github.com/kang889/TradeStress/actions/runs/50815691599). Scope is two focused product changes plus three submission improvements. No new navigation, engine scenario family, policy, model, AI, prediction, asset, dependency, authentication or trading connectivity. Preserve all v1.5 readability, native matching, financial formulas, event ordering, validation, tape and prefix integrity, and existing tests. Only change earlier restrictions where explicitly scoped here.
+**Status:** The owner approved v1.6 on 24 December 2026 (SGT). §§9.9.1–2 are implemented and locally verified. The pilot, recording, v1.6 CI and public release verification are pending. The v1.5 baseline is `59f3b0cb28451063772836c01624b03514a2a66b`. Scope is two focused product changes plus three submission improvements. No new navigation, engine scenario family, policy, model, AI, prediction, asset, dependency, authentication or trading connectivity. Preserve all v1.5 readability, native matching, financial formulas, event ordering, validation, tape and prefix integrity, and existing tests. Only change earlier restrictions where explicitly scoped here. [v1.6 verification](docs/testing.md#v16-focused-verification) · [v1.5 CI](https://github.com/kang889/TradeStress/actions/runs/50815691599)
 
 #### 9.9.1 Historically informed scenario preset — Configure (Innovation, Impact)
 

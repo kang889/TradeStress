@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import type { Comparison } from '../src/api/schema';
 
 async function screenshot(page: Page, name: string) {
   const path = process.env.TRADESTRESS_CAPTURE_DIR;
@@ -98,6 +99,7 @@ test('trading developer checks a late, filled prefix and replaces the branch', a
 
 test('finance learner interprets an unfilled positive outcome on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  const generated = page.waitForResponse('**/api/v1/runs');
   await configure(page, { scenario: 'liquidity_crisis', inventory: '3000', target: '1', seed: '28' });
   const metrics = page.getByRole('group', { name: 'Immediate final metrics at deadline' });
   await expect(metrics).toContainText('+$630.00');
@@ -123,6 +125,18 @@ test('finance learner interprets an unfilled positive outcome on mobile', async 
   await expect(page.getByText(/This is a trade-off/)).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await screenshot(page, 'learner-mobile-branch');
+
+  await page.getByRole('button', { name: 'Compare all alternatives' }).click();
+  await expect(page.getByText('Both alternatives share verified market tape and history to 02:05.')).toBeVisible();
+  const compare = page.getByRole('table', { name: 'All policies at deadline' });
+  await expect(compare.getByRole('row', { name: /TWAP-style/ })).toContainText('0 / 1 CL · 0%');
+  await compare.getByRole('button', { name: 'Inspect TWAP-style' }).click();
+  await expect(page.getByText('No component changed, so net P&L is identical.')).toBeVisible();
+  const comparison: Comparison = await (await generated).json();
+  const filled = comparison.runs.find((run) => run.policy === 'liquidity_aware')!;
+  expect(filled.filled_contracts).toBe(1);
+  expect(filled.eligible_checkpoints.every((point) =>
+    point.remaining_contracts > 0 && point.time_ns <= filled.fills[0].time_ns)).toBe(true);
 });
 
 test('positive incomplete hedge still discloses the unfilled target', async ({ page }) => {

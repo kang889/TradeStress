@@ -1,4 +1,4 @@
-import { memo, useEffect, useState, type CSSProperties } from 'react';
+import { memo, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Comparison, Decision, Run } from './api/schema';
 import { Charts } from './Charts';
 import { OrderBook } from './OrderBook';
@@ -64,9 +64,9 @@ const ExecutionTimeline = memo(function ExecutionTimeline({ runs }: { runs: Run[
   </section>;
 });
 
-export function Workspace({ comparison, selected, onSelect, focus, setFocus, investigate }: {
+export function Workspace({ comparison, selected, onSelect, focus, setFocus, investigate, sourceContext }: {
   comparison: Comparison; selected: Policy; onSelect: (value: Policy) => void;
-  focus: Focus; setFocus: (change: Partial<Focus>) => void; investigate: () => void;
+  focus: Focus; setFocus: (change: Partial<Focus>) => void; investigate: () => void; sourceContext?: ReactNode;
 }) {
   const run = comparison.runs.find((item) => item.policy === selected) ?? comparison.runs[0];
   const [playing, setPlaying] = useState(false);
@@ -100,6 +100,7 @@ export function Workspace({ comparison, selected, onSelect, focus, setFocus, inv
       <div className="page-intro">
         <h1 tabIndex={-1}>Compare execution strategies</h1>
         <p>{runContext(comparison)} · Elapsed simulation time</p>
+        {sourceContext}
         <SimulationClock run={run} />
       </div>
       <section className="panel outcome" aria-labelledby="outcome-heading">

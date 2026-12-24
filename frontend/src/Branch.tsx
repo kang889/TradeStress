@@ -1,10 +1,10 @@
-import { useState, type Dispatch, type SetStateAction } from 'react';
+import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import type { Comparison, FixtureRequest, Run, ScenarioConfig } from './api/schema';
 import { fork } from './api/client';
 import { Charts } from './Charts';
 import { Terms, terms } from './Terms';
 import { runContext, SimulationClock } from './Workspace';
-import { branchSummary, clock, money, number, percent, plural, policies, policyLabel, second, signed, stateAt, tone, waterfall, type Policy, type Replay } from './format';
+import { branchSummary, clock, matchesCheckpoint, money, number, percent, plural, policies, policyLabel, second, signed, stateAt, tone, waterfall, type Policy, type Replay } from './format';
 
 // Input: run, line style | Action: completion bar with exact filled/target CL and percent | Output: element
 function Completion({ run, style }: { run: Run; style: 'original' | 'alternative' }) {
@@ -50,33 +50,71 @@ const trend = (original: number, alternative: number) =>
   original < 0 && alternative < 0 ? (alternative > original ? ' (smaller loss)' : ' (larger loss)')
     : original > 0 && alternative > 0 ? (alternative > original ? ' (larger gain)' : ' (smaller gain)') : '';
 
-export function Branch({ comparison, run, replay, config, setReplay, back }: {
+export function Branch({ comparison, run, replay, config, setReplay, back, sourceContext }: {
   comparison: Comparison; run: Run; replay: Replay; config: ScenarioConfig | FixtureRequest;
-  setReplay: Dispatch<SetStateAction<Replay | undefined>>; back: () => void;
+  setReplay: Dispatch<SetStateAction<Replay | undefined>>; back: () => void; sourceContext?: ReactNode;
 }) {
-  const { point, alternate, result } = replay;
+  const { point, alternate, detail, results, showAll } = replay;
   const options = policies.filter((item) => item !== run.policy);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [running, setRunning] = useState<Policy>();
+  const [errors, setErrors] = useState<Partial<Record<Policy, string>>>({});
   const [cursor, setCursor] = useState(point.time_ns);
+  const operation = useRef<AbortController | null>(null);
+  useEffect(() => () => operation.current?.abort(), []);
   const replaced = run.decisions.find((item) => item.decision_id === point.decision_id);
-  const pending = result && result.alternative.policy !== alternate;
+  const result = detail && results[detail];
+  const pending = result && detail !== alternate;
+  const unavailable = point.remaining_contracts <= 0;
+  const verified = options.filter((policy) => results[policy]);
 
-  async function runBranch() {
-    setBusy(true);
-    setError('');
+  function selectAlternative(policy: Policy) {
+    setReplay((current) => current?.key === replay.key
+      ? { ...current, alternate: policy, detail: results[policy] ? policy : current.detail } : current);
+    if (results[policy] && policy !== detail) setCursor(point.time_ns);
+  }
+
+  async function runBranches(targets: Policy[], all = false) {
+    if (operation.current || unavailable) return;
+    if (all) setReplay((current) => current?.key === replay.key
+      ? { ...current, showAll: true, alternate: current.detail ?? current.alternate } : current);
+    const missing = targets.filter((policy) => !results[policy]);
+    if (!missing.length) {
+      if (!all) selectAlternative(targets[0]);
+      return;
+    }
+
+    const controller = new AbortController();
+    operation.current = controller;
+    const tape = comparison.market_tape.tape_digest;
     try {
-      const response = await fork({
-        scenario_config: config, original_policy: run.policy, original_result_digest: run.result_digest,
-        tape_digest: comparison.market_tape.tape_digest, checkpoint_id: point.checkpoint_id,
-        prefix_digest: point.prefix_digest, alternate_policy: alternate,
-      });
-      setReplay((current) => current && { ...current, result: response });
-      setCursor(point.time_ns);
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'The replay failed.');
+      for (const policy of missing) {
+        if (controller.signal.aborted) break;
+        setRunning(policy);
+        setErrors((current) => ({ ...current, [policy]: undefined }));
+        try {
+          const response = await fork({
+            scenario_config: config, original_policy: run.policy, original_result_digest: run.result_digest,
+            tape_digest: tape, checkpoint_id: point.checkpoint_id, prefix_digest: point.prefix_digest, alternate_policy: policy,
+          }, controller.signal);
+          if (controller.signal.aborted) break;
+          if (!matchesCheckpoint(response, run, point, tape, policy)) {
+            throw new Error('The replay response does not match this checkpoint.');
+          }
+          setReplay((current) => {
+            if (current?.key !== replay.key) return current;
+            const nextDetail = all ? current.detail ?? policy : policy;
+            return { ...current, results: { ...current.results, [policy]: response }, detail: nextDetail, alternate: nextDetail };
+          });
+          if (!all) setCursor(point.time_ns);
+        } catch (failure) {
+          if (!controller.signal.aborted) setErrors((current) => ({
+            ...current, [policy]: failure instanceof Error ? failure.message : 'The replay failed.',
+          }));
+        }
+      }
     } finally {
-      setBusy(false);
+      operation.current = null;
+      if (!controller.signal.aborted) setRunning(undefined);
     }
   }
 
@@ -86,8 +124,6 @@ export function Branch({ comparison, run, replay, config, setReplay, back }: {
   })) : [];
   const material = deltas.filter((item) => item.change !== 0).sort((x, y) => Math.abs(y.change) - Math.abs(x.change));
   const reconciles = result && deltas.reduce((sum, item) => sum + item.change, 0) === result.net_pnl_delta_cents;
-  const verified = result && result.ancestry.tape_digest === comparison.market_tape.tape_digest
-    && result.ancestry.prefix_digest === point.prefix_digest;
   const altLabel = result && `${policyLabel[result.alternative.policy]}${pending ? ' (last run)' : ''}`;
   const originalAfter = result && after(result.original, point.time_ns);
   const alternativeAfter = result && after(result.alternative, point.time_ns);
@@ -100,6 +136,7 @@ export function Branch({ comparison, run, replay, config, setReplay, back }: {
         <div className="section-heading"><h1 tabIndex={-1}>Counterfactual replay</h1>
           <button type="button" onClick={back}>Back to investigation</button></div>
         <p>{runContext(comparison)} · {policyLabel[run.policy]} original · Fork at {clock(point.time_ns)} elapsed</p>
+        {sourceContext}
         <SimulationClock run={run} />
       </div>
       <section className="panel fork-control" aria-labelledby="fork-heading">
@@ -111,22 +148,56 @@ export function Branch({ comparison, run, replay, config, setReplay, back }: {
           <div><dt>Deadline (unchanged)</dt><dd>{clock(run.deadline_ns)}</dd></div>
           <div><dt>Market tape (unchanged)</dt><dd>seed {comparison.market_tape.seed}</dd></div>
         </dl>
-        <form className="branch-form" onSubmit={(event) => { event.preventDefault(); void runBranch(); }}>
-          <label>Alternative strategy<select value={alternate} disabled={busy}
-            onChange={(event) => setReplay((current) => current && { ...current, alternate: event.target.value as Policy })}>
+        <form className="branch-form" onSubmit={(event) => { event.preventDefault(); void runBranches([alternate]); }}>
+          <label>Alternative strategy<select value={alternate} disabled={Boolean(running) || unavailable}
+            onChange={(event) => selectAlternative(event.target.value as Policy)}>
             {options.map((item) => <option key={item} value={item}>{policyLabel[item]}</option>)}
           </select></label>
-          <button type="submit" className="primary" disabled={busy}>{busy ? 'Replaying…' : 'Run alternative'}</button>
+          <button type="submit" className="primary" disabled={Boolean(running) || unavailable}>Run alternative</button>
+          <button type="button" disabled={Boolean(running) || unavailable || (showAll && verified.length === options.length)}
+            onClick={() => void runBranches(options, true)}>Compare all alternatives</button>
         </form>
-        {busy && <p role="status">Re-executing the original to {clock(point.time_ns)}, verifying its digests, then running {policyLabel[alternate]}.</p>}
-        {error && <div role="alert" className="error">{error} <button type="button" onClick={() => void runBranch()}>Try again</button></div>}
-        {pending && !busy && <p role="status" className="pending">{policyLabel[alternate]} has not been run yet. The results below are for the last run, {policyLabel[result.alternative.policy]}.</p>}
+        {unavailable && <p className="empty-state">This checkpoint has no remaining hedge target.</p>}
+        {running && <p role="status">Verifying history to {clock(point.time_ns)} and replaying {policyLabel[running]}…</p>}
+        {options.map((policy) => errors[policy] && <div key={policy} className="error">
+          <span role="alert">{policyLabel[policy]} failed. {errors[policy]}</span>{' '}
+          <button type="button" disabled={Boolean(running)} onClick={() => void runBranches([policy])}>Try again · {policyLabel[policy]}</button>
+        </div>)}
+        {pending && !running && <p role="status" className="pending">{policyLabel[alternate]} {errors[alternate] ? 'has no verified result' : 'has not been run yet'}. The results below are for the last run, {policyLabel[result.alternative.policy]}.</p>}
       </section>
+
+      {showAll && <section className="panel branch-compare" aria-labelledby="all-policies-heading">
+        <h2 id="all-policies-heading">All policies at deadline</h2>
+        <p role="status" className="muted">{verified.length === options.length
+          ? `Both alternatives share verified market tape and history to ${clock(point.time_ns)}.`
+          : `${verified.length} of ${options.length} alternatives verified at the ${clock(point.time_ns)} checkpoint.`}</p>
+        <div className="scroll-table" role="region" aria-label="All-policy comparison table" tabIndex={0}>
+          <table className="branch-table all-policies-table" aria-labelledby="all-policies-heading">
+            <thead><tr><th scope="col">Policy</th><th scope="col">Net marked P&amp;L (USD)</th>
+              <th scope="col">Completed / target CL</th><th scope="col">Residual exposure (bbl)</th></tr></thead>
+            <tbody>{[run, ...verified.map((policy) => results[policy]!.alternative)].map((row) => {
+              const original = row.policy === run.policy;
+              const active = row.policy === detail;
+              const action = active ? 'Inspecting' : 'Inspect';
+              return <tr key={row.policy}>
+                <th scope="row">{policyLabel[row.policy]} <small>{original ? 'Original' : 'Alternative'}</small>
+                  {!original && <button className="text-button" type="button" aria-label={`${action} ${policyLabel[row.policy]}`}
+                    aria-pressed={active} disabled={Boolean(running)}
+                    onClick={() => selectAlternative(row.policy)}>{action}</button>}
+                </th>
+                <td>{signed(row.net_pnl_cents)}</td>
+                <td><Completion run={row} style={original ? 'original' : 'alternative'} /></td>
+                <td>{number(row.remaining_exposure_barrels)} bbl</td>
+              </tr>;
+            })}</tbody>
+          </table>
+        </div>
+      </section>}
 
       {result && <>
         <section className={pending ? 'panel branch-compare stale' : 'panel branch-compare'} aria-labelledby="branch-heading">
           <div className="section-heading"><h2 id="branch-heading">Original vs alternative at deadline</h2>
-            {verified && <span className="state">Same market tape and history to {clock(point.time_ns)} verified</span>}</div>
+            <span className="state">Same market tape and history to {clock(point.time_ns)} verified</span></div>
           <div className="delta-tiles">
             <div className="delta-tile"><span>Net P&amp;L change</span><strong className={tone(result.net_pnl_delta_cents)}>{signed(result.net_pnl_delta_cents)}</strong>
               <small>{result.net_pnl_delta_cents > 0 ? 'Higher' : result.net_pnl_delta_cents < 0 ? 'Lower' : 'Unchanged'} for the alternative</small></div>

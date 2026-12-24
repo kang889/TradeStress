@@ -125,18 +125,26 @@ The focused checks covered recorded quantities and statuses, no-fill averages, n
 
 The follow-up on Ubuntu 24.04 under WSL2 used Playwright 1.61.1 Chromium with the locked API runtime and existing Windows Release engine. Seven focused checks passed across the initial run and the affected rerun. These covered Golden A, the seed 42 crisis, zoom and seek, keyboard navigation, and axe and page overflow at 1440, 390 and 320 CSS px. The initial 320 px run measured a 355 px page after opening Recorded events. Allowing the market-replay button below the table to wrap restored 320 px reflow. The frontend production build and the Windows rerun of 320 px accessibility and selected-time navigation passed after the CSS fix.
 
-## v1.5 CI confirmation and v1.6 focused regression plan
+## v1.5 CI confirmation
 
-The final v1.5 commit `59f3b0cb28451063772836c01624b03514a2a66b` passed [Actions 50815691599](https://github.com/kang889/TradeStress/actions/runs/50815691599): Native Release, Native sanitizers, Ledger/API/replay, React production build/browser tests, Container health/same-origin UI. Earlier pending notes are historical. v1.6 has not been implemented or tested.
+The v1.5 baseline commit `59f3b0cb28451063772836c01624b03514a2a66b` passed Native Release, Native sanitizers, Ledger/API/replay, React production build/browser tests and Container health/same-origin UI. [Actions 50815691599](https://github.com/kang889/TradeStress/actions/runs/50815691599)
 
-Follow [BUILD.md §9.9](../BUILD.md#99-approved-v16--competition-readiness-and-decision-comparison-p0) with relevant §0 skills. Tests should drive the existing real engine/API, not hardcoded outcomes.
+## v1.6 focused verification
 
-| Focused regression | Acceptance |
+On 24 December 2026, Windows Chromium used the FastAPI/Uvicorn application and the existing Release C++ executable. Node 25.2.1, npm 11.6.2, Vite 6.4.6 and Playwright 1.61.1 ran the following commands from `frontend`.
+
+```powershell
+npm.cmd run build
+npm.cmd test -- tests/workflow.spec.ts tests/format.spec.ts tests/accessibility.spec.ts tests/personas.spec.ts tests/visual-v1_4.spec.ts
+```
+
+| Gate | Observed result |
 |---|---|
-| Historical context preset | Source announcement and dated futures values $75.67/$80.42 per bbl visible; 7,567 initial ticks, 475 positive shock, existing inventory-shock family. Actual request preserves remaining chosen parameters. No historical intraday/actual depth claim; edited inputs negate exact preset origin; manual and Golden A unchanged. Validate deterministic tape, actual generated outputs and ledger (final mark not forced to $80.42). |
-| Checkpoint alternatives | Find eligible later checkpoint with prior fills using a genuine run. Independently fork both other policies from original; no reinitialization/chaining. Assert both tape/root result/prefix/checkpoint/time/deadline and prior fills match; returned amounts and exact signed deltas reconcile; original remains unchanged; selected detail agrees with its response. |
-| Retry and state | One arm failure not a false verified badge or fabricated result; retry failing arm, rapid change of config/checkpoint invalidates pending responses and prior results; no-remaining-hedge and pending alternate states correct. Handle negative/zero/positive/mixed results as available, helper edge-case tests with explicit data only. |
-| Readability and regressions | Real Golden A + one generated case and source-backed preset; test compact aligned policy table/cards, text/units and original vs alternate semantics, keyboard access, axe, normal viewport 1440/390/320 and no overflow. Existing compare/diagnose/replay, zoom/seek, signed P&L and evidence tests unchanged. |
-| Release and deployment | Production build and relevant existing/new Playwright/helper specs first; full normal CI after push (native/Python/React/Docker). Avoid redundant local native rebuild/benchmarks if unchanged and usable real baseline. Owner verify first-time public Render session/device, idle/cold start if free, complete comparison and branch; record actual accessibility/failures. |
+| Build and browser | TypeScript/Vite production build passed. 33 Playwright checks passed in the scoped suite. The two feature tests first failed on the baseline for the missing actions. |
+| Source and inputs | Both source links, the two dated futures prices and synthetic context checked out. The request submitted `inventory_shock`, 7,567 ticks and a 475-tick upward shock while keeping the six other chosen inputs. Repeating the same request yielded an identical comparison, including the tape and reconciled ledgers. Editing any of the four mapped fields cleared the active origin. Manual and Golden A requests kept their own inputs. |
+| Same-checkpoint integrity | Both requests at the later 02:40 Golden A TWAP-style decision independently preserved the original run, two already filled CL, tape, prefix, deadline and reconciliation. Both alternatives added zero fills and tied the original at −$16,200 and 8,000 bbl residual. The browser table matched both API results and the selected detail reused the pairwise waterfall. |
+| Error and stale state | An injected 503 left the successful row visible and required retrying only the failed policy. A held real response released after checkpoint change populated neither the new table nor a second request for the old checkpoint. A new run cleared the old replay. The helper exercises mismatches in ancestry, run identity, tape, deadline and exact prior fills. |
+| Outcome and UI regressions | Golden A exercised worse alternatives. The seed-28 single-contract liquidity case exercised real zero fills, a tied TWAP branch, and the Liquidity-aware fill with no later checkpoint after target completion. Existing single-branch, evidence, timeline and zoom/seek checks passed. At 1440, 390 and 320 CSS px, the workbench had no page-level overflow and no serious/critical axe WCAG 2 A/AA violations in the tested states. Keyboard checks activated the preset and selected an alternative row. |
+| Public baseline | A fresh Chromium profile on 24 December loaded the documented Render URL, ran Golden A and completed its verified single fork (both API requests returned 200). The public build lacked both v1.6 controls. First-visit v1.6 workflow, idle/cold start and GitHub CI after publication are pending. |
 
-Use at most four new representative screenshots as needed. Preserve existing frozen benchmark/experiment CSV and conditions; only rerun if core change explicitly approved and disclose version/workload. Pilot is separate voluntary human work per [protocol](human-pilot.md) and cannot be replaced by Playwright or scripted personas. Record commands, scoped results, limitations and actual CI in PROGRESS.md/audit. No v1.6 pass until measured.
+Existing CI still covers native, sanitizer, backend, frontend and Docker gates. The local v1.6 checks reused the compiled engine and the frozen benchmark/experiment evidence. The pilot has an answer key from two actual synthetic runs, with participation and results pending. [Pilot protocol](human-pilot.md#v16-facilitator-answer-key)

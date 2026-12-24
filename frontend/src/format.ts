@@ -10,7 +10,25 @@ export type Focus = {
   cursor: number; cursorDecision?: string; category?: ContributionId;
   decisionId?: string; eventId?: string; checkpointId?: string;
 };
-export type Replay = { policy: Policy; point: Checkpoint; alternate: Policy; result?: BranchResult };
+export type Replay = {
+  key: string; policy: Policy; point: Checkpoint; alternate: Policy; detail?: Policy;
+  results: Partial<Record<Policy, BranchResult>>; showAll?: boolean;
+};
+
+export function matchesCheckpoint(result: BranchResult, original: Run, point: Checkpoint, tape: string, alternate: Policy) {
+  const { ancestry, original: baseline, alternative } = result;
+  if (baseline.run_id !== original.run_id || baseline.policy !== original.policy
+    || baseline.result_digest !== original.result_digest || ancestry.original_result_digest !== original.result_digest
+    || ancestry.tape_digest !== tape || result.market_tape.tape_digest !== tape
+    || ancestry.checkpoint_id !== point.checkpoint_id || ancestry.time_ns !== point.time_ns
+    || ancestry.prefix_digest !== point.prefix_digest || ancestry.prior_filled_contracts !== point.prior_filled_contracts
+    || baseline.deadline_ns !== original.deadline_ns || alternative.deadline_ns !== original.deadline_ns
+    || ancestry.alternate_policy !== alternate || alternative.policy !== alternate || alternate === original.policy) return false;
+
+  const priorFills = (run: Run) => JSON.stringify(run.fills.filter((fill) => fill.time_ns < point.time_ns));
+  const prefix = priorFills(original);
+  return priorFills(alternative) === prefix && priorFills(baseline) === prefix;
+}
 export type TraceRecord = Run['events'][number] | Run['fills'][number] | Decision;
 
 export const policyLabel = {

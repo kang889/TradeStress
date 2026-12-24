@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { BranchRequest, BranchResult, Comparison } from '../src/api/schema';
+import { clock, number, percent, signed } from '../src/format';
 
 // Input: page | Action: collect uncaught page errors and console errors | Output: live error list
 function watchErrors(page: Page) {
@@ -181,4 +183,200 @@ test('a failed branch request shows an error and can be retried', async ({ page 
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByRole('heading', { name: 'Original vs alternative at deadline' })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('OPEC+ daily observations set the synthetic shock and preserve the draft', async ({ page, request }) => {
+  await page.goto('/');
+  await page.getByLabel('Simulation duration').selectOption('5');
+  await page.getByLabel('Existing crude inventory').fill('150000');
+  await page.getByLabel('Target short futures').fill('100');
+  await page.getByText('Advanced inputs').click();
+  await page.getByLabel('Tape seed').fill('28');
+  await page.getByLabel('Constant basis').fill('10');
+  await page.getByLabel('Fee per filled contract').fill('25');
+  const preset = page.getByRole('button', { name: 'OPEC+ production cuts — 2 April 2023' });
+  await preset.click();
+  const provenance = page.getByText(/31 March 2023.*75\.67.*3 April 2023.*80\.42/);
+  await expect(provenance).toBeVisible();
+  await expect(page.getByRole('link', { name: 'OPEC announcement' })).toHaveAttribute('href', 'https://www.opec.org/pr-detail/63-03-apr-2023.html');
+  await expect(page.getByRole('link', { name: 'EIA daily futures prices' })).toHaveAttribute('href', 'https://www.eia.gov/dnav/pet/hist/rclc1d.htm');
+  await expect(page.getByLabel('Shock size (USD per barrel)')).toHaveValue('4.75');
+  const response = page.waitForResponse('**/api/v1/runs');
+  await page.getByRole('button', { name: 'Run comparison' }).click();
+  const actual = await response;
+  expect(actual.ok()).toBe(true);
+  const config = actual.request().postDataJSON();
+  expect(config).toEqual({
+    schema_version: 1, scenario: 'inventory_shock', initial_price_ticks: 7567, shock_size_ticks: 475, shock_direction: 'up',
+    duration_minutes: 5, seed: 28, inventory_barrels: 150000, hedge_contracts: 100, basis_ticks: 10, fee_per_contract_cents: 25,
+  });
+  const comparison: Comparison = await actual.json();
+  const repeat = await request.post('/api/v1/runs', { data: config });
+  expect(await repeat.json()).toEqual(comparison);
+  expect(comparison.runs.every((run) => run.reconciliation_ok)).toBe(true);
+  const context = page.getByText('Historically informed simulation', { exact: false });
+  await expect(context).toBeVisible();
+  await page.getByRole('button', { name: 'Investigate Immediate' }).click();
+  await expect(context).toBeVisible();
+  await page.getByRole('button', { name: 'Rewind & test another strategy' }).click();
+  await expect(context).toBeVisible();
+  await page.getByRole('button', { name: 'Configure', exact: true }).click();
+  await expect(provenance).toBeVisible();
+  await page.getByLabel('Shock direction').selectOption('down');
+  await expect(context).toHaveCount(0);
+  await preset.click();
+  await page.getByRole('combobox', { name: 'Scenario', exact: true }).selectOption('normal');
+  await expect(context).toHaveCount(0);
+  await preset.click();
+  await page.getByText('Advanced inputs').click();
+  await page.getByLabel('Initial price (ticks)').fill('7568');
+  await expect(context).toHaveCount(0);
+  await preset.click();
+  await page.getByLabel('Shock size (USD per barrel)').fill('4.76');
+  await expect(context).toHaveCount(0);
+  await page.getByRole('button', { name: 'Run comparison' }).click();
+  await expect(page.getByRole('heading', { name: 'Compare execution strategies' })).toBeVisible();
+  await expect(context).toHaveCount(0);
+  await page.getByRole('button', { name: 'Configure', exact: true }).click();
+  await preset.click();
+  await page.getByRole('button', { name: 'Run example' }).click();
+  await expect(page.getByRole('heading', { name: 'Compare execution strategies' })).toBeVisible();
+  await expect(context).toHaveCount(0);
+});
+
+test('compares two independent continuations from a later checkpoint with prior fills', async ({ page }) => {
+  await page.goto('/');
+  const generated = page.waitForResponse('**/api/v1/runs');
+  await page.getByRole('button', { name: 'Run example' }).click();
+  const comparison: Comparison = await (await generated).json();
+  const original = comparison.runs.find((run) => run.policy === 'twap')!;
+  const point = original.eligible_checkpoints.find((item) => item.prior_filled_contracts > 0)!;
+  const prefix = original.fills.filter((fill) => fill.time_ns < point.time_ns);
+  expect(prefix.length).toBeGreaterThan(0);
+  await page.getByRole('button', { name: 'TWAP-style', exact: true }).click();
+  await page.getByRole('button', { name: 'Investigate TWAP-style' }).click();
+  await page.getByRole('button', { name: /Incomplete hedge/ }).click();
+  await page.getByLabel('Decision to replace').selectOption(point.checkpoint_id);
+  await page.getByRole('button', { name: 'Rewind & test another strategy' }).click();
+  const requests: BranchRequest[] = [];
+  const responses: BranchResult[] = [];
+  await page.route('**/api/v1/branches', async (route) => {
+    expect(requests.length).toBe(responses.length);
+    requests.push(route.request().postDataJSON());
+    const actual = await route.fetch();
+    expect(actual.ok()).toBe(true);
+    responses.push(await actual.json());
+    await route.fulfill({ response: actual });
+  });
+  await page.getByRole('button', { name: 'Compare all alternatives' }).click();
+  await expect(page.getByText(`Both alternatives share verified market tape and history to ${clock(point.time_ns)}.`)).toBeVisible();
+  expect(requests.map((entry) => entry.alternate_policy)).toEqual(['immediate', 'liquidity_aware']);
+  const table = page.getByRole('table', { name: 'All policies at deadline' });
+  await expect(table.getByRole('row')).toHaveCount(4);
+  const rows = [original, ...responses.map((item) => item.alternative)];
+  for (const [index, run] of rows.entries()) {
+    const row = table.getByRole('row').nth(index + 1);
+    await expect(row).toContainText(signed(run.net_pnl_cents));
+    await expect(row).toContainText(`${run.filled_contracts} / ${run.intended_contracts} CL · ${percent(run.fill_rate)}`);
+    await expect(row).toContainText(`${number(run.remaining_exposure_barrels)} bbl`);
+  }
+  for (const [index, branch] of responses.entries()) {
+    expect(requests[index]).toMatchObject({
+      original_policy: original.policy, original_result_digest: original.result_digest, checkpoint_id: point.checkpoint_id,
+      tape_digest: comparison.market_tape.tape_digest, prefix_digest: point.prefix_digest,
+    });
+    expect(branch.original).toEqual(original);
+    expect(branch.ancestry).toMatchObject({
+      original_result_digest: original.result_digest, tape_digest: comparison.market_tape.tape_digest,
+      checkpoint_id: point.checkpoint_id, time_ns: point.time_ns, prefix_digest: point.prefix_digest,
+      prior_filled_contracts: point.prior_filled_contracts,
+    });
+    expect(branch.alternative.fills.filter((fill) => fill.time_ns < point.time_ns)).toEqual(prefix);
+    expect(branch.alternative.deadline_ns).toBe(original.deadline_ns);
+    expect(branch.net_pnl_delta_cents).toBe(branch.alternative.net_pnl_cents - original.net_pnl_cents);
+    expect(Object.values(branch.attribution_deltas_cents).reduce((sum, change) => sum + change, 0)).toBe(branch.net_pnl_delta_cents);
+  }
+  await table.getByRole('button', { name: 'Inspect Liquidity-aware' }).click();
+  await expect(page.getByRole('columnheader', { name: 'Alternative · Liquidity-aware' })).toBeVisible();
+  await expect(page.getByText('No component changed, so net P&L is identical.')).toBeVisible();
+  expect(await above(page, '#all-policies-heading', '#sync-heading')).toBe(true);
+  expect(requests).toHaveLength(2);
+});
+
+test('a partial all-policy comparison retries only the failed policy', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Run example' }).click();
+  await page.getByRole('button', { name: 'Investigate Immediate' }).click();
+  await page.getByRole('button', { name: 'Rewind & test another strategy' }).click();
+  const requests: string[] = [];
+  await page.route('**/api/v1/branches', (route) => {
+    const { alternate_policy } = route.request().postDataJSON() as BranchRequest;
+    requests.push(alternate_policy);
+    if (requests.length === 2) return route.fulfill({
+      status: 503, json: { error: { message: 'The simulation engine is busy.' } },
+    });
+    return route.continue();
+  });
+  await page.getByRole('button', { name: 'Compare all alternatives' }).click();
+  await expect(page.getByRole('alert')).toContainText('Liquidity-aware failed. The simulation engine is busy.');
+  await expect(page.getByText('1 of 2 alternatives verified at the 02:05 checkpoint.')).toBeVisible();
+  const table = page.getByRole('table', { name: 'All policies at deadline' });
+  await expect(table.getByRole('row')).toHaveCount(3);
+  await expect(table).toContainText('-$16,200.00');
+  await expect(table.getByRole('row', { name: /Liquidity-aware/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Try again · Liquidity-aware' }).click();
+  await expect(table.getByRole('row')).toHaveCount(4);
+  await expect(page.getByText('Both alternatives share verified market tape and history to 02:05.')).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  expect(requests).toEqual(['twap', 'liquidity_aware', 'liquidity_aware']);
+});
+
+test('leaving an in-flight comparison for another checkpoint discards its response and second request', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Run example' }).click();
+  await page.getByRole('button', { name: 'TWAP-style', exact: true }).click();
+  await page.getByRole('button', { name: 'Investigate TWAP-style' }).click();
+  await page.getByRole('button', { name: /Incomplete hedge/ }).click();
+  const points = page.getByLabel('Decision to replace');
+  const oldPoint = await points.inputValue();
+  const newPoint = await points.getByRole('option').nth(1).getAttribute('value');
+  await page.getByRole('button', { name: 'Rewind & test another strategy' }).click();
+  const requests: BranchRequest[] = [];
+  page.on('request', (sent) => {
+    if (sent.url().endsWith('/branches')) requests.push(sent.postDataJSON());
+  });
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  let ready!: () => void;
+  const received = new Promise<void>((resolve) => { ready = resolve; });
+  let released!: () => void;
+  const delivered = new Promise<void>((resolve) => { released = resolve; });
+  await page.route('**/api/v1/branches', async (route) => {
+    const actual = await route.fetch();
+    ready();
+    await held;
+    try {
+      await route.fulfill({ response: actual });
+    } finally {
+      released();
+    }
+  }, { times: 1 });
+  await page.getByRole('button', { name: 'Compare all alternatives' }).click();
+  await received;
+  await expect(page.getByText(/replaying Immediate/)).toBeVisible();
+  await page.getByRole('button', { name: 'Back to investigation' }).click();
+  await points.selectOption(newPoint!);
+  await expect(page.getByRole('button', { name: 'Replay', exact: true })).toBeDisabled();
+  await page.getByRole('button', { name: 'Rewind & test another strategy' }).click();
+  release();
+  await delivered;
+  await expect(page.getByRole('table', { name: 'All policies at deadline' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Compare all alternatives' }).click();
+  await expect(page.getByText('Both alternatives share verified market tape and history to 02:40.')).toBeVisible();
+  expect(requests.map((sent) => sent.checkpoint_id)).toEqual([oldPoint, newPoint, newPoint]);
+  await page.getByRole('button', { name: 'Configure', exact: true }).click();
+  await page.getByLabel('Simulation duration').selectOption('5');
+  await page.getByRole('button', { name: 'Run comparison' }).click();
+  await expect(page.getByRole('heading', { name: 'Compare execution strategies' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Replay', exact: true })).toBeDisabled();
 });

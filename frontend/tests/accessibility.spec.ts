@@ -13,6 +13,10 @@ for (const [name, width, height] of [['desktop', 1440, 960], ['mobile', 390, 844
     await page.setViewportSize({ width, height });
     await page.goto('/');
     expect(await scan(page), 'Configure').toEqual([]);
+    await page.getByRole('button', { name: 'OPEC+ production cuts — 2 April 2023' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('link', { name: 'EIA daily futures prices' })).toBeVisible();
+    expect(await scan(page), 'Configure with historical context').toEqual([]);
     await page.getByRole('button', { name: 'Run example' }).click();
     await expect(page.getByRole('heading', { name: 'Compare execution strategies' })).toBeVisible();
     const records = page.getByText('Exact execution records', { exact: true });
@@ -35,6 +39,8 @@ for (const [name, width, height] of [['desktop', 1440, 960], ['mobile', 390, 844
     if (name === 'mobile') {
       await page.getByRole('button', { name: 'Run alternative' }).focus();
       await page.keyboard.press('Tab');
+      await expect(page.getByRole('button', { name: 'Compare all alternatives' })).toBeFocused();
+      await page.keyboard.press('Tab');
       await expect(page.getByRole('region', { name: 'Deadline comparison table' })).toBeFocused();
       // The six-row table sits in a details disclosure after the waterfall; open it, then Tab reaches its scroll region.
       await page.getByText('All six components: original, alternative and change').click();
@@ -46,6 +52,19 @@ for (const [name, width, height] of [['desktop', 1440, 960], ['mobile', 390, 844
     await page.getByText('What is IOC (immediate-or-cancel)?').click();
     expect(await scan(page), 'Replay with table and definition open').toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+    await page.getByRole('button', { name: 'Compare all alternatives' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Both alternatives share verified market tape and history to 02:05.')).toBeVisible();
+    const allPolicies = page.getByRole('region', { name: 'All-policy comparison table' });
+    await allPolicies.focus();
+    await page.keyboard.press('Tab');
+    await expect(allPolicies.getByRole('button', { name: 'Inspecting TWAP-style' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(allPolicies.getByRole('button', { name: 'Inspect Liquidity-aware' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('columnheader', { name: 'Alternative · Liquidity-aware' })).toBeVisible();
+    expect(await scan(page), 'All-policy Replay').toEqual([]);
   });
 }
 

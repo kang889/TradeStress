@@ -1,26 +1,28 @@
 import { useState } from 'react';
 import type { FixtureRequest, Presets, ScenarioConfig } from './api/schema';
 import { dollars, money, number, parseTicks, percent, scenarioDescription, scenarioLabel } from './format';
+import { HistoricalContext, opecPreset, opecTitle } from './HistoricalContext';
 
 type Props = {
   presets: Presets;
   busy: boolean;
   error: string;
-  initial: ScenarioConfig;
+  config: ScenarioConfig;
+  historical: boolean;
+  setHistorical: (active: boolean) => void;
   onChange: (config: ScenarioConfig) => void;
   onRun: (config: ScenarioConfig | FixtureRequest) => void;
 };
 
-export function Setup({ presets, busy, error, initial, onChange, onRun }: Props) {
-  const [config, setConfig] = useState(initial);
-  const [shockText, setShockText] = useState(dollars(initial.shock_size_ticks ?? 200));
+export function Setup({ presets, busy, error, config, historical, setHistorical, onChange, onRun }: Props) {
+  const [shockText, setShockText] = useState(dollars(config.shock_size_ticks ?? 200));
   const shock = parseTicks(shockText, 1, 2000);
   const shockInvalid = config.scenario === 'inventory_shock' && Boolean(shock.error);
-  // Input: field key/value | Action: update local form and the App-owned draft so Configure keeps edits | Output: none
   const change = <K extends keyof ScenarioConfig>(key: K, value: ScenarioConfig[K]) => {
-    const next = { ...config, [key]: value };
-    setConfig(next);
-    onChange(next);
+    onChange({ ...config, [key]: value });
+    if (historical && Object.entries(opecPreset).some(([field, presetValue]) => field === key && value !== presetValue)) {
+      setHistorical(false);
+    }
   };
   const barrels = (config.hedge_contracts ?? 0) * presets.contract_barrels;
   const available = config.inventory_barrels ?? 0;
@@ -81,11 +83,20 @@ export function Setup({ presets, busy, error, initial, onChange, onRun }: Props)
                     setShockText(event.target.value);
                     const parsed = parseTicks(event.target.value, 1, 2000);
                     if (parsed.ticks !== undefined) change('shock_size_ticks', parsed.ticks);
+                    else setHistorical(false);
                   }} /></label>
                 <small className={shockInvalid ? 'field-note field-error' : 'field-note'} id="shock-note">
                   {shock.error ?? `${number(shock.ticks!)} ticks of ${money(presets.tick_cents_per_barrel)} per barrel`}</small>
               </div>
             </div>}
+            <div className="historical-context">
+              <button type="button" onClick={() => {
+                onChange({ ...config, ...opecPreset });
+                setShockText(dollars(opecPreset.shock_size_ticks));
+                setHistorical(true);
+              }}>{opecTitle}</button>
+              {historical && <HistoricalContext expanded />}
+            </div>
           </fieldset>
 
           <details className="advanced">
