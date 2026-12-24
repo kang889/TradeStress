@@ -236,12 +236,10 @@ Pulled `origin/main` with a fast-forward-only pull. It was already at `fb78534`,
 
 ## Approved refinement — three historical presets (24 December 2026, SGT)
 
-Owner approved expanding the existing OPEC+ choice to three sourced presets in the same Configure workflow. Baseline main: `9dfb771c17a652221508a845b4ab5b9d12cb3d91`. Documentation scope only in this approval update; the previous local verification remains evidence for the initial OPEC+ and all-policy replay, not for the new cases.
+Fast-forwarded clean `main` from `9dfb771` to `b0453a2`. Implemented and locally verified the three-preset refinement in that approval commit.
 
-- [ ] Generalize static historical metadata to stable typed IDs with exact EIA inputs for OPEC+ (+$4.75/bbl), US SPR release (−$7.54/bbl), and March 2023 banking turmoil (−$3.47/bbl); no new engine scenario.
-- [ ] Replace single button with four visible mutually exclusive options including Custom; selected source evidence in the context area, responsive and accessible.
-- [ ] Preserve unaffected inputs, clear source identity on Custom or changed mapped fields, capture completed-run ID separately and ensure Golden A is independent.
-- [ ] Run only affected helper/Playwright checks plus frontend production build; check existing API, keyboard and 1,440/390/320 px. Reuse existing engine; no unnecessary full local tests or frozen experiment reruns. Existing CI remains mandatory.
-- [ ] Record actual implementation, focused results and deployment status; update current README/demo claims only after verification.
+- Configure uses native radios for Custom (default), OPEC+ (+$4.75/bbl), US oil reserve release (−$7.54/bbl) and banking sector turmoil (−$3.47/bbl). The shared registry supplies the exact request fields and sourced price evidence. Evidence sits to the right on desktop and follows the selector on mobile. The DOE URL in the approval returned HTTP 404. The same official 31 March 2022 statement was verified at its current URL (HTTP 200) and the references now point there. [Source record](data/provenance/README.md#v16-historical-presets)
+- App captures the preset ID at submission, checks the returned config and associates it with the successful run. Choosing Custom, changing a mapped field, running Golden A, and failed or superseded requests were checked through the UI. The existing checkpoint comparison still supplies Replay's original context.
+- The production build and eight focused checks passed (14.2 seconds for the checks) using the existing FastAPI application and Release engine. Only the preset, input, lineage and 1440/390/320 px accessibility checks ran locally. CI and public deployment verification remain pending for this refinement. [Exact commands and results](docs/testing.md#three-preset-refinement-verification)
 
-[Authoritative implementation spec](BUILD.md#991-historically-informed-scenario-preset--configure-innovation-impact) · [Source data](data/provenance/README.md) · [Focused acceptance](docs/testing.md#approved-three-preset-refinement--pending)
+Applied the repo-installed §0 skills at the versions recorded above. Phase 4 used Ponytail and React Best Practices for shared metadata and request-bound state, UI/UX Pro Max for the native controls and evidence order, and Superpowers test-driven development for the failing baseline selector assertion. Phase 5 used the Playwright 1.61.1 runner and Superpowers verification for the focused checks. Graphify 0.9.97 mapped the existing callers and refreshed the local AST graph (722 nodes, 1,557 edges).

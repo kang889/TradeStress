@@ -185,8 +185,14 @@ test('a failed branch request shows an error and can be retried', async ({ page 
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
-test('OPEC+ daily observations set the synthetic shock and preserve the draft', async ({ page, request }) => {
+test('historical presets submit the exact mapped inputs and keep each run’s sources', async ({ page, request }) => {
   await page.goto('/');
+  const radios = page.getByRole('group', { name: 'Scenario presets' });
+  await expect(radios.getByRole('radio')).toHaveCount(4);
+  await expect(radios.getByRole('radio', { name: 'Custom simulation' })).toBeChecked();
+  await expect(page.getByRole('heading', { name: 'EIA inventory release context' })).toBeVisible();
+  const scenario = page.getByRole('combobox', { name: 'Scenario', exact: true });
+  await expect(scenario.getByRole('option')).toHaveText(['Normal', 'Inventory shock', 'Liquidity crisis']);
   await page.getByLabel('Simulation duration').selectOption('5');
   await page.getByLabel('Existing crude inventory').fill('150000');
   await page.getByLabel('Target short futures').fill('100');
@@ -194,54 +200,166 @@ test('OPEC+ daily observations set the synthetic shock and preserve the draft', 
   await page.getByLabel('Tape seed').fill('28');
   await page.getByLabel('Constant basis').fill('10');
   await page.getByLabel('Fee per filled contract').fill('25');
-  const preset = page.getByRole('button', { name: 'OPEC+ production cuts — 2 April 2023' });
-  await preset.click();
-  const provenance = page.getByText(/31 March 2023.*75\.67.*3 April 2023.*80\.42/);
-  await expect(provenance).toBeVisible();
-  await expect(page.getByRole('link', { name: 'OPEC announcement' })).toHaveAttribute('href', 'https://www.opec.org/pr-detail/63-03-apr-2023.html');
-  await expect(page.getByRole('link', { name: 'EIA daily futures prices' })).toHaveAttribute('href', 'https://www.eia.gov/dnav/pet/hist/rclc1d.htm');
-  await expect(page.getByLabel('Shock size (USD per barrel)')).toHaveValue('4.75');
-  const response = page.waitForResponse('**/api/v1/runs');
-  await page.getByRole('button', { name: 'Run comparison' }).click();
-  const actual = await response;
-  expect(actual.ok()).toBe(true);
-  const config = actual.request().postDataJSON();
-  expect(config).toEqual({
-    schema_version: 1, scenario: 'inventory_shock', initial_price_ticks: 7567, shock_size_ticks: 475, shock_direction: 'up',
-    duration_minutes: 5, seed: 28, inventory_barrels: 150000, hedge_contracts: 100, basis_ticks: 10, fee_per_contract_cents: 25,
-  });
-  const comparison: Comparison = await actual.json();
-  const repeat = await request.post('/api/v1/runs', { data: config });
-  expect(await repeat.json()).toEqual(comparison);
-  expect(comparison.runs.every((run) => run.reconciliation_ok)).toBe(true);
-  const context = page.getByText('Historically informed simulation', { exact: false });
-  await expect(context).toBeVisible();
+  const cases = [
+    { label: 'OPEC+ production cuts', eventDate: '2 April 2023', before: '31 March 2023 $75.67', after: '3 April 2023 $80.42',
+      move: '+$4.75', start: 7567, direction: 'up', ticks: 475, link: 'OPEC announcement',
+      href: 'https://www.opec.org/pr-detail/63-03-apr-2023.html' },
+    { label: 'US oil reserve release', eventDate: '31 March 2022', before: '30 March 2022 $107.82', after: '31 March 2022 $100.28',
+      move: '-$7.54', start: 10782, direction: 'down', ticks: 754, link: 'US Department of Energy statement',
+      href: 'https://www.energy.gov/articles/statement-us-secretary-energy-jennifer-m-granholm-president-bidens-historic-response' },
+    { label: 'Banking sector turmoil', eventDate: '14 March 2023', before: '13 March 2023 $74.80', after: '14 March 2023 $71.33',
+      move: '-$3.47', start: 7480, direction: 'down', ticks: 347, link: 'IEA Oil Market Report',
+      href: 'https://www.iea.org/reports/oil-market-report-april-2023' },
+  ];
+  const priceSource = page.getByRole('link', { name: 'EIA daily futures prices' });
+  const summary = page.locator('summary').filter({ hasText: 'Historically informed simulation' });
+  for (const entry of cases) {
+    const radio = radios.getByRole('radio', { name: `${entry.label} ${entry.eventDate} · ${entry.move}/bbl`, exact: true });
+    await radio.check();
+    await expect(radio).toBeChecked();
+    const evidence = page.getByRole('region', { name: 'Historically informed simulation' });
+    for (const fact of [entry.label, entry.eventDate, entry.before, entry.after, `${entry.move}/bbl`]) {
+      await expect(evidence).toContainText(fact);
+    }
+    await expect(evidence.getByRole('link', { name: entry.link })).toHaveAttribute('href', entry.href);
+    await expect(priceSource).toHaveAttribute('href', 'https://www.eia.gov/dnav/pet/hist/rclc1d.htm');
+    await expect(page.getByRole('heading', { name: 'WTI Crude Oil futures' })).toBeVisible();
+    if (entry === cases[0]) await expect(page.getByRole('button', { name: 'Compare', exact: true })).toBeDisabled();
+    const response = page.waitForResponse('**/api/v1/runs');
+    await page.getByRole('button', { name: 'Run comparison' }).click();
+    const actual = await response;
+    expect(actual.ok()).toBe(true);
+    const config = {
+      schema_version: 1, scenario: 'inventory_shock', initial_price_ticks: entry.start, shock_size_ticks: entry.ticks,
+      shock_direction: entry.direction, duration_minutes: 5, seed: 28, inventory_barrels: 150000, hedge_contracts: 100,
+      basis_ticks: 10, fee_per_contract_cents: 25,
+    };
+    expect(actual.request().postDataJSON()).toEqual(config);
+    const comparison: Comparison = await actual.json();
+    expect(comparison.scenario_config).toEqual(config);
+    expect(comparison.runs.every((run) => run.reconciliation_ok)).toBe(true);
+    const observedClose = entry.start + (entry.direction === 'up' ? entry.ticks : -entry.ticks);
+    expect(comparison.runs[0].terminal_mark_ticks).not.toBe(observedClose);
+    if (entry === cases[0]) {
+      const repeat = await request.post('/api/v1/runs', { data: config });
+      expect(await repeat.json()).toEqual(comparison);
+    }
+    await expect(summary).toContainText(entry.label);
+    await summary.click();
+    await expect(priceSource).toBeVisible();
+    await expect(page.getByRole('link', { name: entry.link })).toHaveAttribute('href', entry.href);
+    if (entry !== cases.at(-1)) await page.getByRole('button', { name: 'Configure', exact: true }).click();
+  }
   await page.getByRole('button', { name: 'Investigate Immediate' }).click();
-  await expect(context).toBeVisible();
+  await expect(summary).toContainText('Banking sector turmoil');
   await page.getByRole('button', { name: 'Rewind & test another strategy' }).click();
-  await expect(context).toBeVisible();
-  await page.getByRole('button', { name: 'Configure', exact: true }).click();
-  await expect(provenance).toBeVisible();
-  await page.getByLabel('Shock direction').selectOption('down');
+  await expect(summary).toContainText('Banking sector turmoil');
+  await summary.click();
+  await expect(priceSource).toBeVisible();
+  await expect(page.getByRole('link', { name: 'IEA Oil Market Report' })).toBeVisible();
+  await expect(page.getByRole('link', { name: '14 March market session report' })).toBeVisible();
+  await expect(page.getByText('Synthetic market — hypothetical execution', { exact: true })).toBeVisible();
+});
+
+test('historical presets keep manual edits, clear diverged identity and leave Golden A independent', async ({ page }) => {
+  await page.goto('/');
+  const preset = page.getByRole('radio', { name: /OPEC\+ production cuts/ });
+  const custom = page.getByRole('radio', { name: 'Custom simulation' });
+  const context = page.getByRole('region', { name: 'Historically informed simulation' });
+  const shock = page.getByLabel('Shock size (USD per barrel)');
+  const direction = page.getByLabel('Shock direction');
+  await preset.check();
+  await page.getByLabel('Simulation duration').selectOption('5');
+  await expect(preset).toBeChecked();
+  await custom.check();
+  await expect(shock).toHaveValue('4.75');
+  await expect(direction).toHaveValue('up');
   await expect(context).toHaveCount(0);
-  await preset.click();
+  await preset.check();
+  await direction.selectOption('down');
+  await expect(custom).toBeChecked();
+  await direction.selectOption('up');
+  await expect(custom).toBeChecked();
+  await preset.check();
   await page.getByRole('combobox', { name: 'Scenario', exact: true }).selectOption('normal');
-  await expect(context).toHaveCount(0);
-  await preset.click();
+  await expect(custom).toBeChecked();
+  await preset.check();
   await page.getByText('Advanced inputs').click();
-  await page.getByLabel('Initial price (ticks)').fill('7568');
-  await expect(context).toHaveCount(0);
-  await preset.click();
-  await page.getByLabel('Shock size (USD per barrel)').fill('4.76');
-  await expect(context).toHaveCount(0);
+  const initial = page.getByLabel('Initial price (ticks)');
+  await expect(initial).toHaveValue('7567');
+  await initial.fill('7568');
+  await expect(custom).toBeChecked();
+  await preset.check();
+  await shock.fill('4.755');
+  await expect(custom).toBeChecked();
+  await expect(page.getByRole('button', { name: 'Run comparison' })).toBeDisabled();
+  await shock.fill('4.75');
+  await expect(custom).toBeChecked();
   await page.getByRole('button', { name: 'Run comparison' }).click();
   await expect(page.getByRole('heading', { name: 'Compare execution strategies' })).toBeVisible();
-  await expect(context).toHaveCount(0);
+  await expect(page.getByText(/Historically informed simulation/)).toHaveCount(0);
   await page.getByRole('button', { name: 'Configure', exact: true }).click();
-  await preset.click();
+  await expect(custom).toBeChecked();
+  await preset.check();
+  const fixture = page.waitForRequest('**/api/v1/runs');
   await page.getByRole('button', { name: 'Run example' }).click();
-  await expect(page.getByRole('heading', { name: 'Compare execution strategies' })).toBeVisible();
-  await expect(context).toHaveCount(0);
+  expect((await fixture).postDataJSON()).toEqual({ fixture: 'golden_a' });
+  await expect(page.getByRole('group', { name: 'Immediate final metrics at deadline' })).toContainText('-$4,800.00');
+  await expect(page.getByText(/Historically informed simulation/)).toHaveCount(0);
+});
+
+test('historical presets ignore failed and abandoned comparisons when binding completed sources', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Simulation duration').selectOption('5');
+  const configure = page.getByRole('button', { name: 'Configure', exact: true });
+  const compareStage = page.getByRole('button', { name: 'Compare', exact: true });
+  const run = page.getByRole('button', { name: 'Run comparison' });
+  const summary = page.locator('summary').filter({ hasText: 'Historically informed simulation' });
+  await page.getByRole('radio', { name: /OPEC\+ production cuts/ }).check();
+  await run.click();
+  await expect(summary).toContainText('OPEC+ production cuts');
+
+  await configure.click();
+  await page.getByRole('radio', { name: /US oil reserve release/ }).check();
+  await page.route('**/api/v1/runs', (route) => route.fulfill({
+    status: 503, json: { error: { message: 'The simulation engine is busy.' } },
+  }), { times: 1 });
+  await run.click();
+  await expect(page.getByRole('alert')).toContainText('The simulation engine is busy.');
+  await compareStage.click();
+  await expect(summary).toContainText('OPEC+ production cuts');
+
+  let ready!: () => void;
+  let release!: () => void;
+  let finished!: () => void;
+  const responseReady = new Promise<void>((resolve) => { ready = resolve; });
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  const delivered = new Promise<void>((resolve) => { finished = resolve; });
+  await page.route('**/api/v1/runs', async (route) => {
+    const response = await route.fetch();
+    expect(response.ok()).toBe(true);
+    ready();
+    await held;
+    try {
+      await route.fulfill({ response });
+    } finally {
+      finished();
+    }
+  }, { times: 1 });
+  await configure.click();
+  await expect(page.getByRole('radio', { name: /US oil reserve release/ })).toBeChecked();
+  await run.click();
+  await responseReady;
+  await compareStage.click();
+  await expect(summary).toContainText('OPEC+ production cuts');
+  await configure.click();
+  await page.getByRole('radio', { name: /Banking sector turmoil/ }).check();
+  await run.click();
+  await expect(summary).toContainText('Banking sector turmoil');
+  release();
+  await delivered;
+  await expect(summary).toContainText('Banking sector turmoil');
+  await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
 test('compares two independent continuations from a later checkpoint with prior fills', async ({ page }) => {

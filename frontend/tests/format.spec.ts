@@ -1,6 +1,19 @@
 import { expect, test } from '@playwright/test';
 import type { BranchResult, Checkpoint, Fill, Run } from '../src/api/schema';
 import { executionPrices, matchesCheckpoint, unhedgedPnl, waterfall } from '../src/format';
+import { historicalPresets, matchesPreset, type HistoricalPresetId } from '../src/HistoricalContext';
+
+test('historical presets match only configurations carrying the selected preset’s inputs', () => {
+  const ids = Object.keys(historicalPresets) as HistoricalPresetId[];
+  for (const selected of ids) {
+    for (const returned of ids) {
+      expect(matchesPreset({ ...historicalPresets[returned].config, seed: 28 }, selected)).toBe(selected === returned);
+    }
+    const config = historicalPresets[selected].config;
+    expect(matchesPreset({ ...config, scenario: 'normal' }, selected)).toBe(false);
+    expect(matchesPreset({ ...config, initial_price_ticks: config.initial_price_ticks + 1 }, selected)).toBe(false);
+  }
+});
 
 test('execution prices weight arrival by CL and display the ledger selling average to four decimals', () => {
   const fills = [{ fill_qty: 1, arrival_mark_ticks: 8000 }, { fill_qty: 3, arrival_mark_ticks: 8011 }] as Fill[];

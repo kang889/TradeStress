@@ -1,28 +1,29 @@
 import { useState } from 'react';
 import type { FixtureRequest, Presets, ScenarioConfig } from './api/schema';
-import { dollars, money, number, parseTicks, percent, scenarioDescription, scenarioLabel } from './format';
-import { HistoricalContext, opecPreset, opecTitle } from './HistoricalContext';
+import { dollars, money, number, parseTicks, perBarrel, percent, scenarioDescription, scenarioLabel } from './format';
+import { HistoricalContext, historicalPresets, matchesPreset, type HistoricalPresetId } from './HistoricalContext';
 
 type Props = {
   presets: Presets;
   busy: boolean;
   error: string;
   config: ScenarioConfig;
-  historical: boolean;
-  setHistorical: (active: boolean) => void;
+  presetId?: HistoricalPresetId;
+  setPresetId: (id?: HistoricalPresetId) => void;
   onChange: (config: ScenarioConfig) => void;
-  onRun: (config: ScenarioConfig | FixtureRequest) => void;
+  onRun: (config: ScenarioConfig | FixtureRequest, id?: HistoricalPresetId) => void;
 };
 
-export function Setup({ presets, busy, error, config, historical, setHistorical, onChange, onRun }: Props) {
+const historicalIds = Object.keys(historicalPresets) as HistoricalPresetId[];
+
+export function Setup({ presets, busy, error, config, presetId, setPresetId, onChange, onRun }: Props) {
   const [shockText, setShockText] = useState(dollars(config.shock_size_ticks ?? 200));
   const shock = parseTicks(shockText, 1, 2000);
   const shockInvalid = config.scenario === 'inventory_shock' && Boolean(shock.error);
   const change = <K extends keyof ScenarioConfig>(key: K, value: ScenarioConfig[K]) => {
-    onChange({ ...config, [key]: value });
-    if (historical && Object.entries(opecPreset).some(([field, presetValue]) => field === key && value !== presetValue)) {
-      setHistorical(false);
-    }
+    const next = { ...config, [key]: value };
+    onChange(next);
+    if (presetId && !matchesPreset(next, presetId)) setPresetId(undefined);
   };
   const barrels = (config.hedge_contracts ?? 0) * presets.contract_barrels;
   const available = config.inventory_barrels ?? 0;
@@ -35,11 +36,11 @@ export function Setup({ presets, busy, error, config, historical, setHistorical,
         <h1 tabIndex={-1}>Configure a hedge</h1>
         <p>Analyze how selling WTI crude futures against oil inventory you already hold performs under a simulated market shock. A short futures position gains when the price falls, offsetting the lower inventory value. No physical oil is bought and no real trades are placed.</p>
       </div>
-      <div className="setup-grid">
-        <form className="panel" onSubmit={(event) => {
-          event.preventDefault();
-          if (!shockInvalid) onRun({ ...config, shock_size_ticks: shock.ticks ?? config.shock_size_ticks });
-        }}>
+      <form className="setup-grid" onSubmit={(event) => {
+        event.preventDefault();
+        if (!shockInvalid) onRun({ ...config, shock_size_ticks: shock.ticks ?? config.shock_size_ticks }, presetId);
+      }}>
+        <div className="panel setup-options">
           <fieldset disabled={busy}>
             <legend>Physical exposure and hedge target</legend>
             <div className="row">
@@ -53,7 +54,29 @@ export function Setup({ presets, busy, error, config, historical, setHistorical,
             </div>
             <p className="coverage"><strong>{number(barrels)} barrels</strong> targeted · {percent(coverage)} of inventory. 1 CL contract = {number(presets.contract_barrels)} barrels. This is a planned quantity; the executed hedge depends on fills.</p>
           </fieldset>
+          <fieldset disabled={busy}>
+            <legend>Scenario presets</legend>
+            <div className="preset-options">
+              <label><input type="radio" name="scenario-preset" value="custom" checked={!presetId} onChange={() => setPresetId(undefined)} />
+                <span>Custom simulation</span>
+              </label>
+              {historicalIds.map((id) => {
+                const preset = historicalPresets[id];
+                return <label key={id}>
+                  <input type="radio" name="scenario-preset" value={id} checked={presetId === id} onChange={() => {
+                    onChange({ ...config, ...preset.config });
+                    setShockText(dollars(preset.config.shock_size_ticks));
+                    setPresetId(id);
+                  }} />
+                  <span>{preset.label}<small>{preset.eventDate} · {perBarrel(preset.changeTicks)}</small></span>
+                </label>;
+              })}
+            </div>
+          </fieldset>
+        </div>
 
+        {presetId && <HistoricalContext id={presetId} expanded />}
+        <div className="panel setup-fields">
           <fieldset disabled={busy}>
             <legend>Market scenario</legend>
             <div className="row">
@@ -83,20 +106,12 @@ export function Setup({ presets, busy, error, config, historical, setHistorical,
                     setShockText(event.target.value);
                     const parsed = parseTicks(event.target.value, 1, 2000);
                     if (parsed.ticks !== undefined) change('shock_size_ticks', parsed.ticks);
-                    else setHistorical(false);
+                    else setPresetId(undefined);
                   }} /></label>
                 <small className={shockInvalid ? 'field-note field-error' : 'field-note'} id="shock-note">
                   {shock.error ?? `${number(shock.ticks!)} ticks of ${money(presets.tick_cents_per_barrel)} per barrel`}</small>
               </div>
             </div>}
-            <div className="historical-context">
-              <button type="button" onClick={() => {
-                onChange({ ...config, ...opecPreset });
-                setShockText(dollars(opecPreset.shock_size_ticks));
-                setHistorical(true);
-              }}>{opecTitle}</button>
-              {historical && <HistoricalContext expanded />}
-            </div>
           </fieldset>
 
           <details className="advanced">
@@ -115,24 +130,22 @@ export function Setup({ presets, busy, error, config, historical, setHistorical,
           </div>
           <p className="muted" id="example-note">Run example uses the fixed Golden A test: 10,000 barrels, a 10 CL target and a 5-minute simulation. Run comparison generates a synthetic market from your inputs.</p>
           {busy && <p role="status" className="muted">Running all three strategies on one seeded market tape.</p>}
-        </form>
-        <aside className="setup-aside">
-          <section className="panel instrument">
-            <div className="instrument-title"><span className="ticker">CL</span><div><h2>WTI Crude Oil futures</h2><p>One simulated contract</p></div></div>
-            <dl className="details">
-              <div><dt>Contract size</dt><dd>{number(presets.contract_barrels)} barrels</dd></div>
-              <div><dt>Minimum tick</dt><dd>{money(presets.tick_cents_per_barrel)} per barrel</dd></div>
-              <div><dt>Tick value</dt><dd>{money(presets.tick_value_cents)} per contract</dd></div>
-            </dl>
-            <a href={presets.cme_spec_url}>CME contract specifications</a>
-          </section>
-          <section className="panel">
-            <h2>EIA inventory release context</h2>
-            <p>The standard weekly petroleum release is Wednesday at 10:30 a.m. Eastern, with published exceptions. The shock here is hypothetical and is not historical order data.</p>
-            <a href={presets.eia_schedule_url}>EIA release schedule</a>
-          </section>
-        </aside>
-      </div>
+        </div>
+        <section className="panel instrument">
+          <div className="instrument-title"><span className="ticker">CL</span><div><h2>WTI Crude Oil futures</h2><p>One simulated contract</p></div></div>
+          <dl className="details">
+            <div><dt>Contract size</dt><dd>{number(presets.contract_barrels)} barrels</dd></div>
+            <div><dt>Minimum tick</dt><dd>{money(presets.tick_cents_per_barrel)} per barrel</dd></div>
+            <div><dt>Tick value</dt><dd>{money(presets.tick_value_cents)} per contract</dd></div>
+          </dl>
+          <a href={presets.cme_spec_url}>CME contract specifications</a>
+        </section>
+        {!presetId && <section className="panel setup-context">
+          <h2>EIA inventory release context</h2>
+          <p>The standard weekly petroleum release is Wednesday at 10:30 a.m. Eastern, with published exceptions. The shock here is hypothetical and is not historical order data.</p>
+          <p><a href={presets.eia_schedule_url}>EIA release schedule</a></p>
+        </section>}
+      </form>
     </>
   );
 }

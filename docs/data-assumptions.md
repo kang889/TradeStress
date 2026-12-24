@@ -12,10 +12,6 @@ The EIA ordinarily releases the weekly petroleum report at 10:30 a.m. Eastern on
 
 A branch starts after reviewing the original. It answers what the alternative would have done in the same model from that decision, with the same external instructions and different resulting executions.
 
-## v1.6 historically informed preset
+## v1.6 historically informed presets
 
-The OPEC+ preset uses two daily front-month WTI futures observations, USD 75.67/bbl on 31 March and USD 80.42/bbl on 3 April 2023. OPEC's 3 April statement confirms the 2 April announcement. Configure uses the first observation as the initial reference and applies the +$4.75/bbl difference (475 ticks) at the existing simulated shock time. The daily difference is a stress input and can reflect multiple influences. The seeded generator supplies the intraday reference path, order flow and book, which determine the simulated fills and final mark. [Source provenance](../data/provenance/README.md) · [BUILD.md §9.9.1](../BUILD.md#991-historically-informed-scenario-preset--configure-innovation-impact)
-
-### Approved expansion (pending implementation)
-
-Two additional cases use the same method: US emergency SPR release (31 March 2022; $107.82/bbl on 30 March to $100.28/bbl on 31 March; down 754 ticks) and banking-sector turmoil (14 March 2023; $74.80/bbl on 13 March to $71.33/bbl on 14 March; down 347 ticks). Like OPEC+, both map to the existing inventory-shock family, preserving all other inputs. Daily observations are not spot prices, intraday order-book data, event-attributed causal changes or calibrated liquidity. The generated final mark may differ from the later observation. No change to generator, accounting, policies, schema or recovery of historical fills. [Full source table and evidence](../data/provenance/README.md#approved-three-preset-expansion--pending).
+The OPEC+ production cuts, US oil reserve release and banking sector turmoil presets each take the starting reference and signed midpoint shock from two daily front-month WTI futures observations. The daily difference can reflect multiple influences and is used as a stress input. The seeded generator supplies the intraday reference path, order flow and book, which determine the modeled fills and final mark. [Source table and event references](../data/provenance/README.md#v16-historical-presets) · [BUILD.md §9.9.1](../BUILD.md#991-historically-informed-scenario-preset--configure-innovation-impact)

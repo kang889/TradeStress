@@ -13,7 +13,7 @@ Before recording, rehearse with a timer and adjust within 60–90 s, then refres
 
 ## Devpost draft
 
-**TradeStress** is a WTI hedge execution diagnosis and replay workbench for finance students, trainee commodity traders and trading developers. A correctly sized hedge can still leave inventory exposed when orders fill only partially. TradeStress ties each P&L contribution to recorded order and fill evidence, then lets users compare both other policies from the same verified decision. A source-linked OPEC+ preset takes its stress magnitude from two front-month WTI futures observations. The market and execution are synthetic.
+**TradeStress** is a WTI hedge execution diagnosis and replay workbench for finance students, trainee commodity traders and trading developers. A correctly sized hedge can still leave inventory exposed when orders fill only partially. TradeStress ties each P&L contribution to recorded order and fill evidence, then lets users compare both other policies from the same verified decision. Three source-linked presets take their stress magnitudes from daily front-month WTI futures observations. The market and execution are synthetic.
 
 The frozen experiment retained all 144 policy outcomes from 48 synthetic cases. Immediate filled the target in 12/48 cases, TWAP-style in 28/48, and Liquidity-aware in 48/48. Liquidity-aware still had lower marked P&L than TWAP-style in 25/48 cases and lower than Immediate in 22/48. The tests verify replay and accounting, and human pilot results are pending. [Experimental results and benchmark environment](results/README.md) · [v1.6 verification](testing.md#v16-focused-verification)
 
@@ -40,12 +40,12 @@ Keep the 60–90 s Golden A story. In Compare, show 00:00 start, 02:05 first dec
 
 ## v1.6 judge demo and submission
 
-Use Golden A for the failure and replay. The figures below came from the local API and existing C++ engine. Mention the OPEC+ preset as a separate historically informed synthetic scenario. Timing is a rehearsal target. [Approved scope](../BUILD.md#99-approved-v16--competition-readiness-and-decision-comparison-p0) · [Devpost demo guidance](https://info.devpost.com/blog/how-to-present-a-successful-hackathon-demo)
+Use Golden A for the failure and replay. The figures below came from the local API and existing C++ engine. Show one of the three historically informed synthetic scenarios as context. Timing is a rehearsal target. [Approved scope](../BUILD.md#99-approved-v16--competition-readiness-and-decision-comparison-p0) · [Devpost demo guidance](https://info.devpost.com/blog/how-to-present-a-successful-hackathon-demo)
 
 | Approx. time | What to show |
 |---|---|
 | 0–10 s | Hook: a correctly sized commodity hedge can still fail to execute under thin liquidity. One sentence on the target users. |
-| 10–25 s | Briefly show the OPEC+ preset ($75.67 and $80.42/bbl daily futures observations, +$4.75/bbl synthetic shock). Click **Run example** and point to Golden A's original 8/10 CL, −$4,800 net and 2,000 residual bbl. |
+| 10–25 s | Show **Scenario presets** and select **OPEC+ production cuts** to point out the $75.67 and $80.42/bbl daily futures observations and their sources. Click **Run example** and point to the separate Golden A fixture's 8/10 CL, −$4,800 net and 2,000 residual bbl. |
 | 25–45 s | **Investigate Immediate**. The 02:05 book shows 8 CL at $79.90, so the 10-CL IOC had 2 CL expire. Show 2,000 bbl × −$2/bbl = −$4,000 from the incomplete hedge. |
 | 45–65 s | Rewind to 02:05 and click **Compare all alternatives**. Point to verified common history and compare the original with TWAP-style (−$16,200, 2/10 CL, 8,000 bbl) and Liquidity-aware (−$18,100, 1/10 CL, 9,000 bbl). Inspect TWAP-style and show −$12,000 incomplete-hedge change + $600 execution-gap change = −$11,400 net change. |
 | 65–85 s | Report the frozen 48-case completion counts (12/48 Immediate, 28/48 TWAP-style, 48/48 Liquidity-aware) and Liquidity-aware's lower marked P&L in 25/48 vs TWAP-style and 22/48 vs Immediate. Say the experiment used a synthetic market and the human pilot is pending unless actual results are available at recording. |
@@ -60,8 +60,4 @@ Submission checklist (owner, not achieved):
 
 The public site served the original Golden A and single-alternative replay in a fresh Chromium profile on 24 December. The v1.6 controls are in the verified local build. Public v1.6 verification and presenter rehearsal and recording are pending. [Verification](testing.md#v16-focused-verification)
 
-Local v1.6 screenshots for the submission and as a fallback while hosting is pending. [OPEC+ source context](results/v1_6-opec-preset.png) · [Golden A, all three policies](results/v1_6-all-policy-replay.png)
-
-## Approved three-preset refinement (pending)
-
-Once implemented and verified, replace the single OPEC+ mention in the 10–25 s cue with a brief view of the compact Custom + three historical options. Show one selected event's earlier/later daily prices and source links, not all three in a feature tour. Use the existing Golden A failure and independent alternatives for the rest of the demo; do not imply the Golden A fixture used a historical preset. Keep the 90-second target; replace the OPEC+ screenshot only if a new verified screenshot is useful. Until verified, the documented initial v1.6 OPEC+ cue remains accurate. [Specification](../BUILD.md#991-historically-informed-scenario-preset--configure-innovation-impact) · [Provenance](../data/provenance/README.md)
+Local screenshots from the initial v1.6 verification. The Configure image documents its original single-preset layout. [Original OPEC+ source context](results/v1_6-opec-preset.png) · [Golden A, all three policies](results/v1_6-all-policy-replay.png)

@@ -9,14 +9,37 @@ async function scan(page: Page) {
 }
 
 for (const [name, width, height] of [['desktop', 1440, 960], ['mobile', 390, 844], ['narrow probe', 320, 700]] as const) {
+  test(`historical presets reflow and work by keyboard (${name})`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    expect(await scan(page), 'Configure').toEqual([]);
+    const presets = page.getByRole('group', { name: 'Scenario presets' });
+    await presets.getByRole('radio', { name: 'Custom simulation' }).focus();
+    const opec = presets.getByRole('radio', { name: /OPEC\+ production cuts/ });
+    await page.keyboard.press('ArrowRight');
+    await expect(opec).toBeChecked();
+    await expect(opec).toBeFocused();
+    expect(await opec.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe('none');
+    const source = page.getByRole('region', { name: 'Historically informed simulation' });
+    await page.keyboard.press('Tab');
+    await expect(source.getByRole('link', { name: 'OPEC announcement' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(source.getByRole('link', { name: 'EIA daily futures prices' })).toBeFocused();
+    const selectorBox = (await presets.boundingBox())!;
+    const sourceBox = (await source.boundingBox())!;
+    if (name === 'desktop') {
+      expect(sourceBox.x).toBeGreaterThan(selectorBox.x + selectorBox.width);
+    } else {
+      expect(sourceBox.y).toBeGreaterThanOrEqual(selectorBox.y + selectorBox.height);
+      expect(sourceBox.y + sourceBox.height).toBeLessThan((await page.getByRole('button', { name: 'Run comparison' }).boundingBox())!.y);
+    }
+    expect(await scan(page), 'Configure with historical context').toEqual([]);
+  });
+
   test(`four stages have no serious accessibility violations (${name})`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto('/');
     expect(await scan(page), 'Configure').toEqual([]);
-    await page.getByRole('button', { name: 'OPEC+ production cuts — 2 April 2023' }).focus();
-    await page.keyboard.press('Enter');
-    await expect(page.getByRole('link', { name: 'EIA daily futures prices' })).toBeVisible();
-    expect(await scan(page), 'Configure with historical context').toEqual([]);
     await page.getByRole('button', { name: 'Run example' }).click();
     await expect(page.getByRole('heading', { name: 'Compare execution strategies' })).toBeVisible();
     const records = page.getByText('Exact execution records', { exact: true });

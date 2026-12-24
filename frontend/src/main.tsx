@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Checkpoint, Comparison, FixtureRequest, Presets, ScenarioConfig } from './api/schema';
 import { compare, getPresets } from './api/client';
 import { Branch } from './Branch';
 import { Diagnosis } from './Diagnosis';
-import { HistoricalContext } from './HistoricalContext';
+import { HistoricalContext, matchesPreset, type HistoricalPresetId } from './HistoricalContext';
 import { materialContribution, policies, type Focus, type Policy, type Replay, type Stage } from './format';
 import { Setup } from './Setup';
 import { Workspace } from './Workspace';
@@ -24,14 +24,15 @@ function App() {
   const [comparison, setComparison] = useState<Comparison>();
   const [request, setRequest] = useState<ScenarioConfig | FixtureRequest>();
   const [draft, setDraft] = useState<ScenarioConfig>();
-  const [historicalDraft, setHistoricalDraft] = useState(false);
-  const [historicalRun, setHistoricalRun] = useState(false);
+  const [draftPreset, setDraftPreset] = useState<HistoricalPresetId>();
+  const [runPreset, setRunPreset] = useState<HistoricalPresetId>();
   const [stage, setStage] = useState<Stage>('configure');
   const [selected, setSelected] = useState<Policy>('immediate');
   const [focus, setFocus] = useState<Record<Policy, Focus>>();
   const [replay, setReplay] = useState<Replay>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const simulation = useRef<AbortController | null>(null);
 
   function load() {
     setError('');
@@ -43,23 +44,44 @@ function App() {
     document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true });
   }, [stage, presets]);
 
-  async function run(config: ScenarioConfig | FixtureRequest) {
+  async function run(config: ScenarioConfig | FixtureRequest, presetId?: HistoricalPresetId) {
+    if (simulation.current) return;
+    const submittedPreset = presetId && !('fixture' in config) && matchesPreset(config, presetId) ? presetId : undefined;
+    const controller = new AbortController();
+    simulation.current = controller;
     setBusy(true);
     setError('');
     try {
-      const result = await compare(config);
+      const result = await compare(config, controller.signal);
+      if (simulation.current !== controller) return;
       setComparison(result);
       setRequest(config);
-      setHistoricalRun(historicalDraft && !('fixture' in config));
+      setRunPreset(submittedPreset && !result.fixture && matchesPreset(result.scenario_config, submittedPreset)
+        ? submittedPreset : undefined);
       setSelected('immediate');
       setFocus(initialFocus(result));
       setReplay(undefined);
       setStage('compare');
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'The comparison failed.');
+      if (simulation.current === controller) {
+        setError(failure instanceof Error ? failure.message : 'The comparison failed.');
+      }
     } finally {
+      if (simulation.current === controller) {
+        simulation.current = null;
+        setBusy(false);
+      }
+    }
+  }
+
+  function navigate(item: Stage) {
+    if (item !== 'configure' && simulation.current) {
+      simulation.current.abort();
+      simulation.current = null;
       setBusy(false);
     }
+    setError('');
+    setStage(item);
   }
 
   const available = (item: Stage) => item === 'configure' || (item === 'replay' ? Boolean(replay) : Boolean(comparison));
@@ -78,7 +100,7 @@ function App() {
   }
 
   let view;
-  const sourceContext = historicalRun ? <HistoricalContext /> : undefined;
+  const sourceContext = runPreset ? <HistoricalContext key={runPreset} id={runPreset} /> : undefined;
   if (stage !== 'configure' && comparison && request && focus && run_) {
     if (stage === 'compare') view = <Workspace comparison={comparison} selected={selected} onSelect={(policy) => {
       if (policy !== selected) setReplay(undefined);
@@ -105,12 +127,12 @@ function App() {
         <nav className="stages" aria-label="Workflow">
           <ol>{stages.map(([id, label]) =>
             <li key={id}><button type="button" disabled={!available(id)} aria-current={stage === id ? 'step' : undefined}
-              onClick={() => { setError(''); setStage(id); }}>{label}</button></li>)}
+              onClick={() => navigate(id)}>{label}</button></li>)}
           </ol>
         </nav>
         {view ?? (presets ? <Setup presets={presets} busy={busy} error={error} config={draft ?? presets.defaults}
-          historical={historicalDraft} setHistorical={setHistoricalDraft}
-          onChange={setDraft} onRun={(config) => void run(config)} /> :
+          presetId={draftPreset} setPresetId={setDraftPreset}
+          onChange={setDraft} onRun={run} /> :
           error ? <section className="panel"><p role="alert" className="error">{error}</p><button type="button" onClick={load}>Retry</button></section> :
           <p role="status">Loading simulation inputs…</p>)}
       </main>

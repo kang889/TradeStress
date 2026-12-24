@@ -149,16 +149,20 @@ npm.cmd test -- tests/workflow.spec.ts tests/format.spec.ts tests/accessibility.
 
 Existing CI still covers native, sanitizer, backend, frontend and Docker gates. The local v1.6 checks reused the compiled engine and the frozen benchmark/experiment evidence. The pilot has an answer key from two actual synthetic runs, with participation and results pending. [Pilot protocol](human-pilot.md#v16-facilitator-answer-key)
 
-## Approved three-preset refinement — pending
+## Three-preset refinement verification
 
-The previously reported local v1.6 results apply only to the original OPEC+ and replay implementation. Do not report this new refinement as passed before running the relevant checks.
+The production build passed, and eight selected Playwright tests passed in 14.2 seconds on 24 December 2026. Windows Chromium used the existing loopback FastAPI application and Release engine. Commands from `frontend`.
 
-| Focused check | Required assertion |
+```powershell
+npm.cmd run build
+npm.cmd test -- tests/workflow.spec.ts tests/accessibility.spec.ts tests/format.spec.ts -g 'historical presets|configure converts dollar shocks'
+```
+
+| Focused check | Observed result |
 |---|---|
-| Exact mapping | Select each radio and submit real existing config: OPEC+ 7567/up/475; SPR 10782/down/754; banking 7480/down/347; all `inventory_shock`. Verify no new request fields or unintended duration, inventory, target, seed, fee or basis change. |
-| Selector and source evidence | Custom default; all four visible choices; correct name/date, earlier/later daily USD/bbl price, signed change, event and EIA source links; keyboard selection and readable/mobile context before Run. |
-| Draft and run lifecycle | Switch all three presets; Custom clears origin without resetting inputs; changed scenario/start price/direction/magnitude clears it; unrelated edits preserve it; manual matching values do not auto-attach it. Golden A has no historical label. |
-| Completed run | Correct source context in Compare/Investigate/Replay remains bound to the actual successful request; failed/stale responses or draft switches cannot mislabel the earlier result. Existing synthetic disclosure, actual engine accounting and independent branches remain valid. |
-| Readability | Check 1440, 390 and 320 CSS px, keyboard focus/labels, reflow/no horizontal overflow and source links accessible without hover; use existing accessibility helpers. |
+| Exact mapping and accounting | Real requests contained the existing `inventory_shock` config with 7,567/up/475 for OPEC+, 10,782/down/754 for SPR and 7,480/down/347 for banking turmoil. Inventory, target, duration, seed, fee and basis matched the draft. All three sets of ledgers reconciled, the repeated OPEC+ request reproduced the comparison, and the seeded terminal marks differed from the later observations in the tested cases. |
+| Draft and source evidence | Custom was selected by default. All four choices, all three manual scenario families, the dated daily USD/bbl prices and links were available. Custom preserved mapped values and cleared the source label. All four mapped fields were checked for invalidation. Unrelated edits preserved the ID, manual matching values stayed Custom and Golden A returned its original −$4,800 Immediate result with no historical label. |
+| Completed run | Each completed result showed its own sources. The banking run carried its disclosure into Investigate and Replay. An injected 503 and a held real response released after a newer run left the correct completed-run identity in place. The helper rejected a preset ID whose mapped values did not match. |
+| Readability | At 1440, 390 and 320 CSS px, keyboard arrows selected a radio, visible focus stayed on the selection, and Tab reached both source links. Position checks placed the evidence on the right at desktop width and between the selector and Run on mobile. Page reflow and axe WCAG 2 A/AA checks passed with zero serious or critical issues in the tested Configure states. |
 
-Inspect actual existing frontend tests and extend only affected Playwright/helper cases. Run the targeted cases and frontend production build with existing compiled engine/API; record exact commands and results in PROGRESS.md. Do not run unrelated full local suites, rebuild native code, rerun frozen benchmarks, change branch behavior, or replace existing assertions with weaker checks. Existing repository CI/release gates remain unchanged. Check deployed public behavior separately when released. [Implementation spec](../BUILD.md#991-historically-informed-scenario-preset--configure-innovation-impact).
+The baseline test first failed because the four-option radio group was missing. Only directly affected checks were run for this refinement. The unchanged engine, backend and fork suites and the normal release workflow remain covered by CI. CI and public deployment have yet to verify this working tree. [Implementation spec](../BUILD.md#991-historically-informed-scenario-preset--configure-innovation-impact)

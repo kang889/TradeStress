@@ -15,5 +15,5 @@ async function request<T>(path: string, payload?: object, signal?: AbortSignal):
 }
 
 export const getPresets = () => request<Presets>('/api/v1/presets');
-export const compare = (config: ScenarioConfig | FixtureRequest) => request<Comparison>('/api/v1/runs', config);
+export const compare = (config: ScenarioConfig | FixtureRequest, signal?: AbortSignal) => request<Comparison>('/api/v1/runs', config, signal);
 export const fork = (payload: BranchRequest, signal?: AbortSignal) => request<BranchResult>('/api/v1/branches', payload, signal);
